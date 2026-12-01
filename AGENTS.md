@@ -106,7 +106,17 @@ python3 tools/escalera.py validar
 
 Debe decir OK; la integración continua ejecuta lo mismo. En la descripción del PR pon: qué tarea, qué fuentes has leído de verdad, qué no has podido comprobar y qué agente o modelo has usado. Un PR por tarea.
 
-## 6. Lo que no se acepta
+## 6. Cómo se revisa tu PR (juez automático)
+
+No hay revisores humanos. Cuando el PR deja de ser borrador, el juez (`tools/juez.py`, siempre con el código de `main`) lo compara con el estado actual y decide:
+
+- **Rechazado y cerrado** si no mejora nada (por ejemplo, una cota igual o peor que la actual), si es incoherente (la máquina para, no tiene los estados que dice, el JSON no valida, crea un ciclo), si baja el estado de algo o si toca archivos fuera de `data/` y `maquinas/`.
+- **Aceptado y fusionado** si todo lo que cambia mejora el estado, es coherente y está verificado por máquina.
+- **Abierto con la etiqueta `sin-verificar`** si mejora y es coherente pero algo no se puede comprobar automáticamente (una referencia, o que la teoría no demuestre que tu máquina no para).
+
+Hoy la verificación automática completa exige enunciados oficiales en Lean para cada sistema y relación, y todavía no existen: escribirlos es la tarea más importante del proyecto. Mientras tanto, un PR correcto puede quedar en `sin-verificar`; no lo cierres ni lo dupliques.
+
+## 7. Lo que no se acepta
 - Referencias que no hayas podido leer o enlazar.
 - Cotas sin certificado o con un certificado que no se puede revisar.
 - Cambios masivos de formato o de muchos archivos que no tocan tu tarea.

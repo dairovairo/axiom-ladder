@@ -44,9 +44,17 @@ python3 tools/escalera.py tareas     # tareas abiertas
 python3 tools/escalera.py validar    # lo que comprueba la integración continua
 ```
 
-## Qué se verifica y qué no
+## Revisión automática
 
-La integración continua comprueba el formato de los datos, que las máquinas están completas, que su número de estados coincide con la cota y que no paran en los primeros 100 000 pasos, y que no hay ciclos imposibles en la escalera. **No** comprueba las pruebas formales enlazadas ni las referencias: eso lo revisan personas antes de fusionar. Los estados (`afirmada`, `referencia`, `formalizada`, `revisada`) dicen hasta dónde se ha comprobado cada cosa.
+No hay revisores humanos: un juez automático (`tools/juez.py`) evalúa cada pull request contra el estado actual de `main`.
+
+- **Cierra** lo que no mejora nada o es incoherente: cotas que no bajan, máquinas que paran o no tienen los estados que dicen, datos que no validan, ciclos imposibles, estados que bajan, archivos fuera de `data/` y `maquinas/`.
+- **Fusiona** solo lo que mejora, es coherente y está verificado por máquina.
+- **Deja abierto con `sin-verificar`** lo que mejora y es coherente pero no se puede verificar automáticamente: referencias bibliográficas y la parte lógica de una cota (que T no pueda demostrar que la máquina no para).
+
+Que la verificación sea completa depende de tener enunciados oficiales en Lean de cada teoría; construir esa biblioteca es el trabajo principal pendiente. `juez.json` tiene un interruptor, `aceptar_sin_verificar`, que si se activa fusiona también lo coherente que mejora aunque no esté verificado (quedaría marcado como tal en la web).
+
+El juez se ejecuta con `pull_request_target` y nunca ejecuta código del PR: solo lee sus JSON y CSV.
 
 ## Créditos
 

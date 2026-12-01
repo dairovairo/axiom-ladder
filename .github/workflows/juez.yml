@@ -1,0 +1,76 @@
+name: juez
+
+# Se ejecuta con el código de main (pull_request_target). Los archivos del PR solo
+# se LEEN como datos: nunca se ejecuta nada que venga del PR.
+on:
+  pull_request_target:
+    types: [opened, synchronize, reopened, ready_for_review]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  actions: write
+
+concurrency:
+  group: juez-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  juzgar:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Código y datos de main
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          path: base
+          persist-credentials: false
+
+      - name: Archivos del PR (solo como datos)
+        uses: actions/checkout@v4
+        with:
+          repository: ${{ github.event.pull_request.head.repo.full_name }}
+          ref: ${{ github.event.pull_request.head.sha }}
+          path: pr
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Lista de cambios
+        working-directory: pr
+        run: |
+          git fetch --no-tags "https://github.com/${{ github.repository }}" "${{ github.event.pull_request.base.sha }}"
+          git diff --name-status "${{ github.event.pull_request.base.sha }}...${{ github.event.pull_request.head.sha }}" > ../cambios.txt
+          cat ../cambios.txt
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Juzgar
+        run: python base/tools/juez.py --base base --pr pr --cambios cambios.txt --salida veredicto.json
+
+      - name: Aplicar veredicto
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+        run: |
+          decision=$(python -c "import json;print(json.load(open('veredicto.json'))['decision'])")
+          python -c "import json;print(json.load(open('veredicto.json'))['mensaje'])" > comentario.md
+          gh pr comment "$PR" -R "$REPO" --body-file comentario.md
+          gh label create sin-verificar -R "$REPO" --color fbca04 --description "Coherente pero sin verificación automática" 2>/dev/null || true
+          case "$decision" in
+            fusionar)
+              gh pr merge "$PR" -R "$REPO" --squash --match-head-commit "$SHA"
+              gh workflow run ci.yml -R "$REPO" --ref "${{ github.event.repository.default_branch }}"
+              ;;
+            esperar)
+              gh pr edit "$PR" -R "$REPO" --add-label sin-verificar
+              ;;
+            cerrar)
+              gh pr close "$PR" -R "$REPO"
+              ;;
+          esac

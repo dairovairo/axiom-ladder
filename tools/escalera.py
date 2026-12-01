@@ -245,7 +245,7 @@ def validar(datos, errores):
             errores.append(f"cotas/{i}: maquina_externa debe empezar por https://")
         if c.get("maquina"):
             ruta = os.path.join(RAIZ, c["maquina"])
-            if not c["maquina"].startswith("maquinas/") or not os.path.isfile(ruta):
+            if not re.match(r"^maquinas/[a-z0-9][a-z0-9-]*\.csv$", c["maquina"]) or not os.path.isfile(ruta):
                 errores.append(f"cotas/{i}: no existe {c['maquina']} dentro de maquinas/")
             else:
                 tabla, e = leer_maquina(ruta)

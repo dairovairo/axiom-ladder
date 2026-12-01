@@ -84,7 +84,7 @@ a{color:inherit}
   <div>
     <h1>Escalera de axiomas</h1>
     <p class="lead">Sistemas axiomáticos ordenados por fuerza. La medida es N_T: el menor número de estados de una máquina de Turing cuyo comportamiento la teoría T no puede demostrar. Cada cota se baja con una máquina más pequeña y una prueba formal.</p>
-    <div class="stats"><div><b id="nS">–</b><span>sistemas</span></div><div><b id="nC">–</b><span>cotas certificadas</span></div><div><b id="nZ">–</b><span>N_ZFC ≤</span></div><div><b id="nT">–</b><span>tareas abiertas</span></div></div>
+    <div class="stats"><div><b id="nS">–</b><span>sistemas</span></div><div><b id="nC">–</b><span>cotas certificadas</span></div><div><b id="nZ">–</b><span>N_ZFC ≤</span></div><div><b id="nT">–</b><span>tareas abiertas</span></div><div><b id="nA">–</b><span>aportes aceptados</span></div><div><b id="nW">–</b><span>en curso ahora</span></div></div>
     <p id="err"></p>
   </div>
   <div class="agent">
@@ -103,11 +103,13 @@ a{color:inherit}
     <div id="detail"></div>
   </section>
   <section>
-    <nav class="tabs"><a href="#tareas" data-t="tareas">Tareas</a><a href="#cotas" data-t="cotas">Cotas N_T</a><a href="#relaciones" data-t="relaciones">Relaciones</a><a href="#retos" data-t="retos">Retos</a></nav>
+    <nav class="tabs"><a href="#tareas" data-t="tareas">Tareas</a><a href="#cotas" data-t="cotas">Cotas N_T</a><a href="#relaciones" data-t="relaciones">Relaciones</a><a href="#retos" data-t="retos">Retos</a><a href="#actividad" data-t="actividad">Actividad</a></nav>
     <div class="view" id="v-tareas"><div class="filters" id="fT"></div><div id="tareas"></div></div>
     <div class="view" id="v-cotas"><div class="scroll"><table><thead><tr><th>Sistema</th><th>N_T ≤</th><th>Certificado</th><th>Autoría</th><th>Fecha</th></tr></thead><tbody id="cotas"></tbody></table></div></div>
     <div class="view" id="v-relaciones"><p class="hint">⊢ Con: demuestra la consistencia. ⊇: extiende. ≡Π₁: mismos teoremas Π₁. ≡: equiconsistentes. Con(A)→Con(B): consistencia relativa. |A|&gt;|B|: ordinal mayor.</p><div id="relaciones"></div></div>
     <div class="view" id="v-retos"><div id="retos"></div></div>
+    <div class="view" id="v-actividad"><h2>Quién aporta</h2><p class="hint">Pull requests aceptados por el juez automático.</p><div class="scroll"><table><thead><tr><th>Usuario</th><th style="text-align:right">Aceptados</th></tr></thead><tbody id="lider"><tr><td colspan="2" class="hint">Cargando…</td></tr></tbody></table></div>
+      <h2 style="margin-top:24px">Últimos movimientos</h2><div id="feed"></div></div>
   </section>
 </div></main>
 
@@ -157,7 +159,7 @@ function render(){
   $('#relaciones').innerHTML=D.relaciones.map(r=>`<article class="card"><div class="meta"><span class="pill ${esc(r.estado)}">${esc(r.estado)}</span></div><div class="f" style="margin:4px 0">${esc(r.formula)}</div>${r.argumento?`<p>${esc(r.argumento)}</p>`:''}<div class="meta">${refs(r)}</div></article>`).join('');
   $('#retos').innerHTML=D.retos.map(c=>`<article class="card"><div class="meta"><span class="pill ${esc(c.estado)}">${esc(c.estado)}</span>${(c.etiquetas||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div><h3>${esc(c.titulo)}</h3><p>${esc(c.enunciado)}</p><div class="meta">${refs(c)}</div></article>`).join('');
 }
-function tab(t){if(!['tareas','cotas','relaciones','retos'].includes(t))t='tareas';
+function tab(t){if(!['tareas','cotas','relaciones','retos','actividad'].includes(t))t='tareas';
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));
   document.querySelectorAll('.view').forEach(v=>v.hidden=v.id!=='v-'+t)}
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;
@@ -165,6 +167,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||
   else if(b.dataset.ft!==undefined){fT=b.dataset.ft;tareas()}});
 $('#copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#prompt').textContent);e.target.textContent='Copiado'}catch(_){e.target.textContent='Selecciona y copia'}setTimeout(()=>e.target.textContent='Copiar',1600)});
 addEventListener('hashchange',()=>tab(location.hash.slice(1)));tab(location.hash.slice(1));
+const API='https://api.github.com/repos/dairovairo/escalera-de-axiomas';
+fetch(API+'/pulls?state=all&per_page=100').then(r=>r.ok?r.json():Promise.reject()).then(ps=>{
+  const merged=ps.filter(p=>p.merged_at),open=ps.filter(p=>p.state==='open');
+  $('#nA').textContent=merged.length+(ps.length===100?'+':'');$('#nW').textContent=open.length;
+  const c={};merged.forEach(p=>{const u=p.user&&p.user.login||'?';c[u]=(c[u]||0)+1});
+  const rows=Object.entries(c).sort((a,b)=>b[1]-a[1]).slice(0,20);
+  $('#lider').innerHTML=rows.map(([u,n])=>`<tr><td><a href="https://github.com/${encodeURIComponent(u)}">${esc(u)}</a></td><td class="n">${n}</td></tr>`).join('')||'<tr><td colspan="2" class="hint">Todavía nadie. Puedes ser el primero.</td></tr>';
+  const ev=ps.slice().sort((a,b)=>new Date(b.updated_at)-new Date(a.updated_at)).slice(0,15);
+  $('#feed').innerHTML=ev.map(p=>{const st=p.merged_at?'aceptado':p.state==='open'?((p.labels||[]).some(l=>l.name==='sin-verificar')?'sin verificar':'en curso'):'rechazado';
+    return `<article class="card"><div class="meta"><span class="pill ${p.merged_at?'formalizada':st==='en curso'?'referencia':''}">${esc(st)}</span><span>${esc(p.user&&p.user.login)}</span><span>${esc((p.updated_at||'').slice(0,10))}</span></div><h3><a href="${esc(p.html_url)}">${esc(p.title)}</a></h3></article>`}).join('')||'<p class="hint">Sin movimientos todavía.</p>';
+}).catch(()=>{$('#lider').innerHTML='<tr><td colspan="2" class="hint">No se pudo consultar GitHub ahora.</td></tr>'});
 fetch('data.json').then(r=>r.json()).then(d=>{D=d;render()}).catch(()=>{$('#err').textContent='No se pudieron cargar los datos.';$('#ladder').innerHTML=''});
 }
 </script>
