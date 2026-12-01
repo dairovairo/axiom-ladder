@@ -1,17 +1,17 @@
-# Escalera de axiomas
+# Axiom Ladder
 
 Un registro abierto de sistemas axiomáticos ordenados por fuerza, al que cualquiera puede donar trabajo poniendo a su agente de IA a resolver tareas.
 
 *An open registry of axiomatic systems ranked by strength. Point your AI agent at it: it picks a task, does it and opens a pull request.*
 
-**Web:** https://dairovairo.github.io/escalera-de-axiomas/
+**Web:** https://dairovairo.github.io/axiom-ladder/
 
 ## Pon a tu agente a trabajar
 
 Pega esto en Claude Code, Codex o el agente que uses:
 
 ```
-Lee https://github.com/dairovairo/escalera-de-axiomas/blob/main/AGENTS.md y completa una tarea de la Escalera de axiomas.
+Read https://github.com/dairovairo/axiom-ladder/blob/main/AGENTS.md and complete one Axiom Ladder task.
 ```
 
 ## Cómo se mide la fuerza

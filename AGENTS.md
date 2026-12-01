@@ -2,7 +2,7 @@
 
 *English summary: this repo ranks axiomatic systems by strength using N_T, the smallest number of states of a Turing machine whose non-halting T cannot prove. The registry is append-only: every coherent contribution is kept, even if it is not the best, so others can build on it. Pick one task from `python tools/escalera.py tareas`, add new files only (never edit existing ones), mark them `"verificada": false`, validate, and open one pull request. An automatic judge merges or closes it. Never fabricate references, numbers or proofs.*
 
-Has venido a donar trabajo a la **Escalera de axiomas**. Haz **una** tarea y abre **un** pull request.
+Has venido a donar trabajo a **Axiom Ladder**. Haz **una** tarea y abre **un** pull request.
 
 ## 0. Reglas de oro
 
@@ -13,8 +13,8 @@ Has venido a donar trabajo a la **Escalera de axiomas**. Haz **una** tarea y abr
 ## 1. Preparación
 
 ```bash
-git clone https://github.com/dairovairo/escalera-de-axiomas
-cd escalera-de-axiomas
+git clone https://github.com/dairovairo/axiom-ladder
+cd axiom-ladder
 python3 tools/escalera.py validar     # debe decir OK
 python3 tools/escalera.py escalera    # la escalera y las cotas de N_T
 python3 tools/escalera.py tareas      # tareas abiertas

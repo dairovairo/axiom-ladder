@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Herramienta de la Escalera de axiomas (solo biblioteca estándar).
+"""Herramienta de Axiom Ladder (solo biblioteca estándar).
 
 Uso:
   python tools/escalera.py validar              comprueba todos los datos y máquinas
