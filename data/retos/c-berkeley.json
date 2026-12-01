@@ -1,0 +1,13 @@
+{
+  "id": "c-berkeley",
+  "titulo": "¿Es consistente ZF + cardinal de Berkeley?",
+  "enunciado": "Los cardinales de Berkeley (Bagaria, Koellner, Woodin) están por encima de los de Reinhardt. ¿Es ZF + existe un cardinal de Berkeley consistente?",
+  "etiquetas": [
+    "grandes cardinales"
+  ],
+  "estado": "abierto",
+  "referencias": [
+    "Bagaria, Koellner, Woodin, Large cardinals beyond choice (2019)"
+  ],
+  "enlace": null
+}

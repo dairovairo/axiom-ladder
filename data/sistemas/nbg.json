@@ -1,0 +1,11 @@
+{
+  "id": "nbg",
+  "simbolo": "NBG",
+  "nombre": "von Neumann–Bernays–Gödel",
+  "familia": "Conjuntos",
+  "axiomas": "Clases y conjuntos; comprensión de clases solo con cuantificadores sobre conjuntos.",
+  "ordinal": "desconocido",
+  "notas": "Finitamente axiomatizable.",
+  "referencias": [],
+  "lean": null
+}

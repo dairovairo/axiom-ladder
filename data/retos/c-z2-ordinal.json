@@ -1,0 +1,14 @@
+{
+  "id": "c-z2-ordinal",
+  "titulo": "Análisis ordinal de Z₂",
+  "enunciado": "Determinar el ordinal teórico-demostrativo de la aritmética de segundo orden completa Z₂ y dar una prueba de consistencia al estilo de Gentzen.",
+  "etiquetas": [
+    "ordinales",
+    "segundo orden"
+  ],
+  "estado": "abierto",
+  "referencias": [
+    "Rathjen, The art of ordinal analysis"
+  ],
+  "enlace": null
+}

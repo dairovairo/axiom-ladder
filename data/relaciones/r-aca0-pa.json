@@ -1,0 +1,12 @@
+{
+  "id": "r-aca0-pa",
+  "a": "aca0",
+  "b": "pa",
+  "tipo": "cons",
+  "estado": "referencia",
+  "referencias": [
+    "Simpson, SOSOA"
+  ],
+  "enlace": null,
+  "argumento": "ACA₀ es conservativa sobre PA."
+}

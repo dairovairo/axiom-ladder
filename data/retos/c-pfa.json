@@ -1,0 +1,12 @@
+{
+  "id": "c-pfa",
+  "titulo": "Fuerza de consistencia exacta de PFA",
+  "enunciado": "El axioma de forcing propio (PFA) es consistente relativo a un supercompacto (Baumgartner). Determinar su fuerza de consistencia exacta: ¿es equiconsistente con ZFC + supercompacto?",
+  "etiquetas": [
+    "forcing",
+    "grandes cardinales"
+  ],
+  "estado": "abierto",
+  "referencias": [],
+  "enlace": null
+}

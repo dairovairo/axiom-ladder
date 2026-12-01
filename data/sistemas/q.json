@@ -1,0 +1,11 @@
+{
+  "id": "q",
+  "simbolo": "Q",
+  "nombre": "Aritmética de Robinson",
+  "familia": "Aritmética",
+  "axiomas": "Axiomas de sucesor, suma y producto, sin inducción.",
+  "ordinal": null,
+  "notas": "Finitamente axiomatizada y ya esencialmente indecidible.",
+  "referencias": [],
+  "lean": null
+}

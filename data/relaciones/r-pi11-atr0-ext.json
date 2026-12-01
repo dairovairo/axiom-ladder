@@ -1,0 +1,12 @@
+{
+  "id": "r-pi11-atr0-ext",
+  "a": "pi11ca0",
+  "b": "atr0",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Simpson, SOSOA"
+  ],
+  "enlace": null,
+  "argumento": "Π¹₁-CA₀ demuestra ATR₀ (Simpson, SOSOA)."
+}

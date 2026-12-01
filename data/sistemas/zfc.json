@@ -1,0 +1,11 @@
+{
+  "id": "zfc",
+  "simbolo": "ZFC",
+  "nombre": "Zermelo–Fraenkel con elección",
+  "familia": "Conjuntos",
+  "axiomas": "ZF + axioma de elección.",
+  "ordinal": "desconocido",
+  "notas": null,
+  "referencias": [],
+  "lean": null
+}

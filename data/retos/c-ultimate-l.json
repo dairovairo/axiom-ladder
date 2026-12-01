@@ -1,0 +1,13 @@
+{
+  "id": "c-ultimate-l",
+  "titulo": "Modelo interno canónico para un supercompacto",
+  "enunciado": "Construir un modelo interno canónico, con estructura fina, para un cardinal supercompacto (programa Ultimate L de Woodin).",
+  "etiquetas": [
+    "modelos internos"
+  ],
+  "estado": "abierto",
+  "referencias": [
+    "Woodin, Suitable extender models"
+  ],
+  "enlace": null
+}

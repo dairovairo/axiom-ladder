@@ -1,0 +1,11 @@
+{
+  "id": "zfc-sc",
+  "simbolo": "ZFC + supercompacto",
+  "nombre": "ZFC + existe un cardinal supercompacto",
+  "familia": "Grandes cardinales",
+  "axiomas": "ZFC + ∃κ supercompacto.",
+  "ordinal": null,
+  "notas": null,
+  "referencias": [],
+  "lean": null
+}

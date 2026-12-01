@@ -1,0 +1,11 @@
+{
+  "id": "zfc-meas",
+  "simbolo": "ZFC + medible",
+  "nombre": "ZFC + existe un cardinal medible",
+  "familia": "Grandes cardinales",
+  "axiomas": "ZFC + ∃κ con un ultrafiltro κ-completo no principal.",
+  "ordinal": null,
+  "notas": "Implica V ≠ L (Scott).",
+  "referencias": [],
+  "lean": null
+}

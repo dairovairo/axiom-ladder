@@ -1,0 +1,11 @@
+{
+  "id": "zfc-mahlo",
+  "simbolo": "ZFC + Mahlo",
+  "nombre": "ZFC + existe un cardinal de Mahlo",
+  "familia": "Grandes cardinales",
+  "axiomas": "ZFC + ∃κ Mahlo.",
+  "ordinal": null,
+  "notas": null,
+  "referencias": [],
+  "lean": null
+}

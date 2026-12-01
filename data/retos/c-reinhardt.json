@@ -1,0 +1,14 @@
+{
+  "id": "c-reinhardt",
+  "titulo": "¿Es consistente ZF + cardinal de Reinhardt?",
+  "enunciado": "Kunen (1971) demostró que ZFC refuta la existencia de un j: V → V elemental no trivial. Sin elección, ¿es ZF + existe un cardinal de Reinhardt consistente (o al menos equiconsistente con algo conocido)?",
+  "etiquetas": [
+    "grandes cardinales",
+    "elección"
+  ],
+  "estado": "abierto",
+  "referencias": [
+    "Kunen 1971"
+  ],
+  "enlace": null
+}

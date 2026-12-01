@@ -1,0 +1,15 @@
+{
+  "id": "pa-196",
+  "sistema": "pa",
+  "estados": 196,
+  "maquina": null,
+  "maquina_externa": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC",
+  "certificado": {
+    "tipo": "lean",
+    "enlace": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC"
+  },
+  "autoria": "James Chang (con ChatGPT)",
+  "fecha": "2026-11-12",
+  "estado": "importada",
+  "notas": "La wiki de bbchallenge deriva además N_PA ≤ 177 a partir de la máquina de NF."
+}

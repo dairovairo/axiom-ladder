@@ -1,0 +1,15 @@
+{
+  "id": "zfc-i0-491",
+  "sistema": "zfc-i0",
+  "estados": 491,
+  "maquina": null,
+  "maquina_externa": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC",
+  "certificado": {
+    "tipo": "papel",
+    "enlace": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC"
+  },
+  "autoria": "Basado en el intérprete de registros de James Chang",
+  "fecha": "2026-11-29",
+  "estado": "importada",
+  "notas": "Prueba en papel auditada de forma independiente. Existe además una cota condicional de 451."
+}

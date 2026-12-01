@@ -1,0 +1,12 @@
+{
+  "id": "r-pa-is1",
+  "a": "pa",
+  "b": "is1",
+  "tipo": "con",
+  "estado": "referencia",
+  "referencias": [
+    "Hájek–Pudlák, Metamathematics of First-Order Arithmetic"
+  ],
+  "enlace": null,
+  "argumento": "PA demuestra Con(IΣₙ) para cada n."
+}

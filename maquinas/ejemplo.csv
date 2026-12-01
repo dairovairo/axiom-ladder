@@ -1,0 +1,7 @@
+# Ejemplo del formato (no es una cota de nada): una máquina de 2 estados que no para.
+# estado,lee,escribe,mueve,siguiente   (siguiente = H para parar)
+estado,lee,escribe,mueve,siguiente
+A,0,1,R,B
+A,1,1,L,B
+B,0,1,L,A
+B,1,1,R,A

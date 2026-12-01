@@ -1,0 +1,11 @@
+{
+  "id": "nf",
+  "simbolo": "NF",
+  "nombre": "New Foundations de Quine",
+  "familia": "Conjuntos",
+  "axiomas": "Extensionalidad + comprensión estratificada.",
+  "ordinal": null,
+  "notas": "Refuta la elección (Specker 1953).",
+  "referencias": [],
+  "lean": null
+}

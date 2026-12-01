@@ -1,0 +1,11 @@
+{
+  "id": "zf-ad",
+  "simbolo": "ZF + AD",
+  "nombre": "ZF + axioma de determinación",
+  "familia": "Conjuntos",
+  "axiomas": "ZF + todo juego de longitud ω sobre ω está determinado.",
+  "ordinal": null,
+  "notas": "Contradice la elección.",
+  "referencias": [],
+  "lean": null
+}

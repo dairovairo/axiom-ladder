@@ -1,0 +1,13 @@
+{
+  "id": "pa",
+  "simbolo": "PA",
+  "nombre": "Aritmética de Peano",
+  "familia": "Aritmética",
+  "axiomas": "Q + esquema de inducción para todas las fórmulas.",
+  "ordinal": "ε₀",
+  "notas": "Gentzen (1936): la consistencia de PA se demuestra con inducción transfinita hasta ε₀.",
+  "referencias": [
+    "Gentzen 1936"
+  ],
+  "lean": null
+}

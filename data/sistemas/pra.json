@@ -1,0 +1,11 @@
+{
+  "id": "pra",
+  "simbolo": "PRA",
+  "nombre": "Aritmética recursiva primitiva",
+  "familia": "Aritmética",
+  "axiomas": "Funciones recursivas primitivas e inducción sin cuantificadores.",
+  "ordinal": "ω^ω",
+  "notas": "Suele tomarse como formalización del finitismo de Hilbert (Tait).",
+  "referencias": [],
+  "lean": null
+}

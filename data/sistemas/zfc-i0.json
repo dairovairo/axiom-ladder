@@ -1,0 +1,13 @@
+{
+  "id": "zfc-i0",
+  "simbolo": "ZFC + I0",
+  "nombre": "ZFC + axioma I0 (rank-into-rank)",
+  "familia": "Grandes cardinales",
+  "axiomas": "ZFC + existe j: L(V_{λ+1}) → L(V_{λ+1}) elemental no trivial con punto crítico < λ.",
+  "ordinal": null,
+  "notas": "Cerca de la cima de la jerarquía compatible con elección.",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "lean": null
+}

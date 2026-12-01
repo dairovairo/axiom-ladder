@@ -1,0 +1,12 @@
+{
+  "id": "r-pa-q",
+  "a": "pa",
+  "b": "q",
+  "tipo": "con",
+  "estado": "referencia",
+  "referencias": [
+    "PA es reflexiva: demuestra la consistencia de cada subteoría finita"
+  ],
+  "enlace": null,
+  "argumento": "Q es una subteoría finita de PA."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "atr0",
+  "simbolo": "ATR₀",
+  "nombre": "Recursión transfinita aritmética",
+  "familia": "Segundo orden",
+  "axiomas": "ACA₀ + jerarquías aritméticas a lo largo de cualquier buen orden.",
+  "ordinal": "Γ₀",
+  "notas": "Γ₀ es el ordinal de Feferman–Schütte, límite de la predicatividad.",
+  "referencias": [
+    "Simpson, SOSOA"
+  ],
+  "lean": null
+}

@@ -1,0 +1,11 @@
+{
+  "id": "mk",
+  "simbolo": "MK",
+  "nombre": "Morse–Kelley",
+  "familia": "Conjuntos",
+  "axiomas": "Como NBG pero con comprensión de clases impredicativa.",
+  "ordinal": "desconocido",
+  "notas": null,
+  "referencias": [],
+  "lean": null
+}

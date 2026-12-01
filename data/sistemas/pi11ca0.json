@@ -1,0 +1,13 @@
+{
+  "id": "pi11ca0",
+  "simbolo": "Π¹₁-CA₀",
+  "nombre": "Comprensión Π¹₁",
+  "familia": "Segundo orden",
+  "axiomas": "ACA₀ + comprensión para fórmulas Π¹₁.",
+  "ordinal": "ψ(Ω_ω)",
+  "notas": "El más fuerte de los cinco grandes de la matemática inversa.",
+  "referencias": [
+    "Rathjen, The art of ordinal analysis"
+  ],
+  "lean": null
+}

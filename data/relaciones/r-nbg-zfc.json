@@ -1,0 +1,12 @@
+{
+  "id": "r-nbg-zfc",
+  "a": "nbg",
+  "b": "zfc",
+  "tipo": "cons",
+  "estado": "referencia",
+  "referencias": [
+    "Novak 1950; Mostowski 1950; Shoenfield 1954"
+  ],
+  "enlace": null,
+  "argumento": "NBG es conservativa sobre ZFC."
+}

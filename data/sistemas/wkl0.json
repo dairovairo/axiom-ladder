@@ -1,0 +1,13 @@
+{
+  "id": "wkl0",
+  "simbolo": "WKL₀",
+  "nombre": "Lema de König débil",
+  "familia": "Segundo orden",
+  "axiomas": "RCA₀ + todo árbol binario infinito tiene un camino.",
+  "ordinal": "ω^ω",
+  "notas": null,
+  "referencias": [
+    "Simpson, SOSOA"
+  ],
+  "lean": null
+}

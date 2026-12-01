@@ -1,0 +1,11 @@
+{
+  "id": "zfc-woodins",
+  "simbolo": "ZFC + ω Woodin",
+  "nombre": "ZFC + infinitos cardinales de Woodin",
+  "familia": "Grandes cardinales",
+  "axiomas": "ZFC + existen infinitos cardinales de Woodin.",
+  "ordinal": null,
+  "notas": null,
+  "referencias": [],
+  "lean": null
+}

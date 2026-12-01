@@ -1,0 +1,10 @@
+{
+  "id": "r-inacc-mk",
+  "a": "zfc-inacc",
+  "b": "mk",
+  "tipo": "con",
+  "estado": "afirmada",
+  "referencias": [],
+  "enlace": null,
+  "argumento": "Si κ es inaccesible, (V_κ, V_{κ+1}) es un modelo de MK."
+}

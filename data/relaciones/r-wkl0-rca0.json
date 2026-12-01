@@ -1,0 +1,12 @@
+{
+  "id": "r-wkl0-rca0",
+  "a": "wkl0",
+  "b": "rca0",
+  "tipo": "cons",
+  "estado": "referencia",
+  "referencias": [
+    "Harrington; Simpson, SOSOA"
+  ],
+  "enlace": null,
+  "argumento": "WKL₀ es Π¹₁-conservativa sobre RCA₀."
+}

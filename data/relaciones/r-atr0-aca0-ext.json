@@ -1,0 +1,12 @@
+{
+  "id": "r-atr0-aca0-ext",
+  "a": "atr0",
+  "b": "aca0",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Simpson, SOSOA"
+  ],
+  "enlace": null,
+  "argumento": "ATR₀ contiene los axiomas de ACA₀."
+}

@@ -1,0 +1,11 @@
+{
+  "id": "zfc-inacc",
+  "simbolo": "ZFC + inaccesible",
+  "nombre": "ZFC + existe un cardinal inaccesible",
+  "familia": "Grandes cardinales",
+  "axiomas": "ZFC + ∃κ fuertemente inaccesible.",
+  "ordinal": null,
+  "notas": "Equivale a ZFC + existe un universo de Grothendieck.",
+  "referencias": [],
+  "lean": null
+}

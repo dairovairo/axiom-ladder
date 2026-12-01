@@ -1,0 +1,12 @@
+{
+  "id": "r-pi11-kp",
+  "a": "pi11ca0",
+  "b": "kp",
+  "tipo": "ord",
+  "estado": "referencia",
+  "referencias": [
+    "Rathjen, The art of ordinal analysis"
+  ],
+  "enlace": null,
+  "argumento": "ψ(Ω_ω) > Bachmann–Howard."
+}

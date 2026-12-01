@@ -1,0 +1,11 @@
+{
+  "id": "z",
+  "simbolo": "Z",
+  "nombre": "Teoría de conjuntos de Zermelo",
+  "familia": "Conjuntos",
+  "axiomas": "ZF sin reemplazo (extensionalidad, separación, par, unión, potencia, infinito, fundación).",
+  "ordinal": "desconocido",
+  "notas": "V_{ω+ω} es un modelo.",
+  "referencias": [],
+  "lean": null
+}

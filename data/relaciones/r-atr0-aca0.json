@@ -1,0 +1,12 @@
+{
+  "id": "r-atr0-aca0",
+  "a": "atr0",
+  "b": "aca0",
+  "tipo": "ord",
+  "estado": "referencia",
+  "referencias": [
+    "Friedman, McAloon, Simpson"
+  ],
+  "enlace": null,
+  "argumento": "Γ₀ > ε₀."
+}

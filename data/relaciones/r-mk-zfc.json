@@ -1,0 +1,10 @@
+{
+  "id": "r-mk-zfc",
+  "a": "mk",
+  "b": "zfc",
+  "tipo": "con",
+  "estado": "afirmada",
+  "referencias": [],
+  "enlace": null,
+  "argumento": "MK define la verdad para V y demuestra Con(ZFC)."
+}

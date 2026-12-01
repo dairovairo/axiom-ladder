@@ -1,0 +1,12 @@
+{
+  "id": "r-is1-pra",
+  "a": "is1",
+  "b": "pra",
+  "tipo": "cons",
+  "estado": "referencia",
+  "referencias": [
+    "Parsons; Mints; Takeuti"
+  ],
+  "enlace": null,
+  "argumento": "IΣ₁ es Π⁰₂-conservativa sobre PRA."
+}

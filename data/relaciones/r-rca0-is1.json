@@ -1,0 +1,12 @@
+{
+  "id": "r-rca0-is1",
+  "a": "rca0",
+  "b": "is1",
+  "tipo": "cons",
+  "estado": "referencia",
+  "referencias": [
+    "Simpson, SOSOA"
+  ],
+  "enlace": null,
+  "argumento": "RCA₀ es Π¹₁-conservativa sobre IΣ₁."
+}

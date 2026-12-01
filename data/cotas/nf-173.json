@@ -1,0 +1,15 @@
+{
+  "id": "nf-173",
+  "sistema": "nf",
+  "estados": 173,
+  "maquina": null,
+  "maquina_externa": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC",
+  "certificado": {
+    "tipo": "otro",
+    "enlace": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC"
+  },
+  "autoria": "R. Gutin y E. Glazer",
+  "fecha": "2026-11-25",
+  "estado": "importada",
+  "notas": "Certificados de implementación portables (según la wiki de bbchallenge)."
+}

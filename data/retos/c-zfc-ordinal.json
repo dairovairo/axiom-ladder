@@ -1,0 +1,12 @@
+{
+  "id": "c-zfc-ordinal",
+  "titulo": "Análisis ordinal de ZF y ZFC",
+  "enunciado": "Dar un análisis ordinal de ZF (o de ZFC): una notación de ordinales natural cuya inducción transfinita, sobre una base débil, demuestre Con(ZF).",
+  "etiquetas": [
+    "ordinales",
+    "conjuntos"
+  ],
+  "estado": "abierto",
+  "referencias": [],
+  "enlace": null
+}

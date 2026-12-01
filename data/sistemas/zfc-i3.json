@@ -1,0 +1,13 @@
+{
+  "id": "zfc-i3",
+  "simbolo": "ZFC + I3",
+  "nombre": "ZFC + axioma I3 (rank-into-rank)",
+  "familia": "Grandes cardinales",
+  "axiomas": "ZFC + existe j: V_λ → V_λ elemental no trivial.",
+  "ordinal": null,
+  "notas": null,
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "lean": null
+}

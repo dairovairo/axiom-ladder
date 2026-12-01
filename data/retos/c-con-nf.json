@@ -1,0 +1,14 @@
+{
+  "id": "c-con-nf",
+  "titulo": "Consistencia de NF relativa a ZFC",
+  "enunciado": "Demostrar que New Foundations de Quine es consistente relativa a la teoría de conjuntos usual.",
+  "etiquetas": [
+    "conjuntos",
+    "Lean"
+  ],
+  "estado": "resuelto",
+  "referencias": [
+    "Holmes; Wilshaw y colaboradores (Lean, 2024)"
+  ],
+  "enlace": "https://reservoir.lean-lang.org/@leanprover-community/ConNF"
+}

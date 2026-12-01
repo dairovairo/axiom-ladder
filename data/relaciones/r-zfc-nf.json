@@ -1,0 +1,12 @@
+{
+  "id": "r-zfc-nf",
+  "a": "zfc",
+  "b": "nf",
+  "tipo": "rel",
+  "estado": "formalizada",
+  "referencias": [
+    "Holmes y Wilshaw, NF is Consistent; formalización Con(NF) en Lean"
+  ],
+  "enlace": "https://reservoir.lean-lang.org/@leanprover-community/ConNF",
+  "argumento": "NF es consistente relativa a ZFC; la parte difícil está verificada en Lean."
+}

@@ -1,0 +1,13 @@
+{
+  "id": "c-ad",
+  "titulo": "Fuerza de consistencia de AD",
+  "enunciado": "Determinar la fuerza de consistencia de ZF + AD.",
+  "etiquetas": [
+    "determinación"
+  ],
+  "estado": "resuelto",
+  "referencias": [
+    "Woodin: equiconsistente con ZFC + infinitos cardinales de Woodin"
+  ],
+  "enlace": null
+}

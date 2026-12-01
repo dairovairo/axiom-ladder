@@ -1,0 +1,13 @@
+{
+  "id": "aca0",
+  "simbolo": "ACA₀",
+  "nombre": "Comprensión aritmética",
+  "familia": "Segundo orden",
+  "axiomas": "RCA₀ + comprensión para fórmulas aritméticas.",
+  "ordinal": "ε₀",
+  "notas": null,
+  "referencias": [
+    "Simpson, SOSOA"
+  ],
+  "lean": null
+}

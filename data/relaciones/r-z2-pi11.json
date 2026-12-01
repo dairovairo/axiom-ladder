@@ -1,0 +1,12 @@
+{
+  "id": "r-z2-pi11",
+  "a": "z2",
+  "b": "pi11ca0",
+  "tipo": "con",
+  "estado": "referencia",
+  "referencias": [
+    "Simpson, SOSOA"
+  ],
+  "enlace": null,
+  "argumento": "Z₂ es reflexiva y Π¹₁-CA₀ es finitamente axiomatizable."
+}

@@ -1,0 +1,12 @@
+{
+  "id": "r-sc-woodin",
+  "a": "zfc-sc",
+  "b": "zfc-woodins",
+  "tipo": "con",
+  "estado": "referencia",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "enlace": null,
+  "argumento": null
+}

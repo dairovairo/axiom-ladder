@@ -1,0 +1,12 @@
+{
+  "id": "r-zfc-zf",
+  "a": "zfc",
+  "b": "zf",
+  "tipo": "cons",
+  "estado": "referencia",
+  "referencias": [
+    "Gödel 1938"
+  ],
+  "enlace": null,
+  "argumento": "Si ZF es consistente, L es un modelo de ZFC."
+}

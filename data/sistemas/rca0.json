@@ -1,0 +1,13 @@
+{
+  "id": "rca0",
+  "simbolo": "RCA₀",
+  "nombre": "Comprensión recursiva",
+  "familia": "Segundo orden",
+  "axiomas": "Comprensión Δ⁰₁ + inducción Σ⁰₁.",
+  "ordinal": "ω^ω",
+  "notas": "Sistema base de la matemática inversa.",
+  "referencias": [
+    "Simpson, Subsystems of Second Order Arithmetic"
+  ],
+  "lean": null
+}

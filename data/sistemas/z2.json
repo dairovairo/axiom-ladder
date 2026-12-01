@@ -1,0 +1,11 @@
+{
+  "id": "z2",
+  "simbolo": "Z₂",
+  "nombre": "Aritmética de segundo orden completa",
+  "familia": "Segundo orden",
+  "axiomas": "Comprensión para todas las fórmulas de segundo orden + inducción completa.",
+  "ordinal": "desconocido",
+  "notas": null,
+  "referencias": [],
+  "lean": null
+}

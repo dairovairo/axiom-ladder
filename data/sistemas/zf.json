@@ -1,0 +1,11 @@
+{
+  "id": "zf",
+  "simbolo": "ZF",
+  "nombre": "Zermelo–Fraenkel",
+  "familia": "Conjuntos",
+  "axiomas": "Z + esquema de reemplazo.",
+  "ordinal": "desconocido",
+  "notas": null,
+  "referencias": [],
+  "lean": null
+}

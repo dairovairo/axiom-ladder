@@ -1,0 +1,15 @@
+{
+  "id": "zfc-i3-334",
+  "sistema": "zfc-i3",
+  "estados": 334,
+  "maquina": null,
+  "maquina_externa": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC",
+  "certificado": {
+    "tipo": "lean",
+    "enlace": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC"
+  },
+  "autoria": "James Chang (con Codex)",
+  "fecha": "2026-11-24",
+  "estado": "importada",
+  "notas": "Fecha de registro."
+}

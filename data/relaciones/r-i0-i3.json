@@ -1,0 +1,12 @@
+{
+  "id": "r-i0-i3",
+  "a": "zfc-i0",
+  "b": "zfc-i3",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "enlace": null,
+  "argumento": "Un embedding I0 se restringe a uno I3 (Kanamori)."
+}

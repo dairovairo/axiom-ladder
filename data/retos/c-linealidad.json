@@ -1,0 +1,12 @@
+{
+  "id": "c-linealidad",
+  "titulo": "¿Por qué la fuerza de consistencia parece lineal?",
+  "enunciado": "Las teorías que aparecen en la práctica quedan bien ordenadas por fuerza de consistencia, aunque se pueden fabricar teorías incomparables. Dar una definición precisa de teoría natural y demostrar que esas teorías son comparables. (Reto informal: primero hay que formularlo bien.)",
+  "etiquetas": [
+    "fundamentos",
+    "informal"
+  ],
+  "estado": "abierto",
+  "referencias": [],
+  "enlace": null
+}

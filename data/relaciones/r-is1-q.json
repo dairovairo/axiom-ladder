@@ -1,0 +1,12 @@
+{
+  "id": "r-is1-q",
+  "a": "is1",
+  "b": "q",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Hájek–Pudlák, Metamathematics of First-Order Arithmetic, cap. I"
+  ],
+  "enlace": null,
+  "argumento": "Q ⊆ IΣ₁."
+}

@@ -1,0 +1,11 @@
+{
+  "id": "is1",
+  "simbolo": "IΣ₁",
+  "nombre": "Aritmética con inducción Σ₁",
+  "familia": "Aritmética",
+  "axiomas": "Q + inducción para fórmulas Σ₁.",
+  "ordinal": "ω^ω",
+  "notas": null,
+  "referencias": [],
+  "lean": null
+}

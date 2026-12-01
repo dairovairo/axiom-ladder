@@ -1,0 +1,12 @@
+{
+  "id": "r-mahlo-inacc",
+  "a": "zfc-mahlo",
+  "b": "zfc-inacc",
+  "tipo": "con",
+  "estado": "referencia",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "enlace": null,
+  "argumento": null
+}

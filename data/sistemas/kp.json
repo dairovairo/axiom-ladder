@@ -1,0 +1,13 @@
+{
+  "id": "kp",
+  "simbolo": "KPω",
+  "nombre": "Teoría de conjuntos de Kripke–Platek con infinito",
+  "familia": "Conjuntos",
+  "axiomas": "Extensionalidad, fundación, par, unión, separación Δ₀, colección Δ₀, infinito.",
+  "ordinal": "ψ(ε_{Ω+1}) (Bachmann–Howard)",
+  "notas": "Equiconsistente con ID₁.",
+  "referencias": [
+    "Rathjen, The art of ordinal analysis (2006)"
+  ],
+  "lean": null
+}
