@@ -45,10 +45,13 @@ def lake_lean_path():
 
 def verificar(timeout=900):
     stmts = enunciados()
-    salida = os.path.join(LEAN, ".lake", "pruebas")
+    # Lean busca el paquete `Escalera` en el primer directorio de LEAN_PATH que lo contenga,
+    # así que las pruebas compiladas van junto a la biblioteca, en su misma carpeta de salida.
+    salida = os.path.join(LEAN, ".lake", "build", "lib", "lean")
     os.makedirs(os.path.join(salida, "Escalera", "Pruebas"), exist_ok=True)
-    lean_path = lake_lean_path() + os.pathsep + salida
-    env = {**os.environ, "LEAN_PATH": lean_path}
+    env = {**os.environ, "LEAN_PATH": lake_lean_path()}
+    tmpdir = os.path.join(LEAN, ".lake", "comprobaciones")
+    os.makedirs(tmpdir, exist_ok=True)
     res = {}
     carpeta = os.path.join(LEAN, "Escalera", "Pruebas")
     for f in sorted(os.listdir(carpeta)):
@@ -81,7 +84,7 @@ def verificar(timeout=900):
         if r.returncode != 0:
             info["error"] = "no compila: " + (r.stdout + r.stderr).strip()[-1500:]
             continue
-        with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, dir=salida) as ch:
+        with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, dir=tmpdir) as ch:
             ch.write(f"import Escalera.Pruebas.{mod}\n\n"
                      f"example : Escalera.Enunciados.{stmt} := Escalera.Pruebas.{mod}.prueba\n\n"
                      f"#print axioms Escalera.Pruebas.{mod}.prueba\n")
