@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.join(RAIZ, "tools"))
 import escalera  # noqa: E402
 
 DESTINO = os.path.join(RAIZ, "lean", "Escalera", "Cotas.lean")
+DESTINO_ZF = os.path.join(RAIZ, "lean-zf", "EscaleraZF", "Cotas.lean")
+SISTEMAS_ZF = {"zf"}
 
 
 def teorias_formalizadas():
@@ -31,6 +33,42 @@ def a_lean(m):
             e, mv, sig = t[(q, s)]
             filas.append(f"({e}, {1 if mv == 'R' else 0}, {0 if sig == 'H' else num[sig]})")
     return "[" + ", ".join(filas) + "]"
+
+
+def orden_estados(m):
+    t, ini = m["tabla"], m["inicial"]
+    return [ini] + sorted({q for q, _ in t if q != ini}, key=lambda q: [x for x, _ in t].index(q))
+
+
+def a_lean_zf(m):
+    """Tabla en el formato del enunciado de ZF: estados desde 0, parada = número de estados."""
+    t = m["tabla"]
+    orden = orden_estados(m)
+    num = {q: i for i, q in enumerate(orden)}
+    n = len(orden)
+    fila = lambda q, s: (lambda e, mv, sig: f"some ({'true' if e == '1' else 'false'}, "
+                         f"{'true' if mv == 'R' else 'false'}, {n if sig == 'H' else num[sig]})")(*t[(q, s)])
+    return "[" + ", ".join(f"({fila(q, '0')}, {fila(q, '1')})" for q in orden) + "]"
+
+
+def generar_zf():
+    datos, errores = escalera.cargar_todo()
+    partes = ["-- Archivo generado por tools/lean_cotas.py a partir de data/cotas/. No lo edites a mano.",
+              "import EscaleraZF.Enunciado", "", "namespace EscaleraZF.Cotas", "open EscaleraZF", ""]
+    for cid, c in sorted(datos["cotas"].items()):
+        ruta = c.get("maquina")
+        if c.get("sistema") not in SISTEMAS_ZF or not ruta or not os.path.isfile(os.path.join(RAIZ, ruta)):
+            continue
+        m, e = escalera.leer_maquina(os.path.join(RAIZ, ruta))
+        if e:
+            continue
+        lid = cid.replace("-", "_")
+        partes += [f"/-- `data/cotas/{cid}.json`: N_ZF ≤ {c['estados']}. -/",
+                   f"def maquina_{lid} : Tabla := {a_lean_zf(m)}", "",
+                   f"/-- Enunciado oficial de la cota `{cid}`. -/",
+                   f"def cota_{lid} : Prop := CotaZF maquina_{lid} {escalera.num_estados(m)}", ""]
+    partes += ["end EscaleraZF.Cotas", ""]
+    return "\n".join(partes)
 
 
 def generar():
@@ -55,16 +93,16 @@ def generar():
 
 
 def main():
-    texto = generar()
-    if "--comprobar" in sys.argv:
-        actual = open(DESTINO, encoding="utf-8").read() if os.path.exists(DESTINO) else ""
-        if actual != texto:
-            print("lean/Escalera/Cotas.lean no está al día: ejecuta python tools/lean_cotas.py")
-            return 1
-        return 0
-    with open(DESTINO, "w", encoding="utf-8") as fh:
-        fh.write(texto)
-    print(f"generado {os.path.relpath(DESTINO, RAIZ)}")
+    for destino, texto in ((DESTINO, generar()), (DESTINO_ZF, generar_zf())):
+        if "--comprobar" in sys.argv:
+            actual = open(destino, encoding="utf-8").read() if os.path.exists(destino) else ""
+            if actual != texto:
+                print(f"{os.path.relpath(destino, RAIZ)} no está al día: ejecuta python tools/lean_cotas.py")
+                return 1
+            continue
+        with open(destino, "w", encoding="utf-8") as fh:
+            fh.write(texto)
+        print(f"generado {os.path.relpath(destino, RAIZ)}")
     return 0
 
 

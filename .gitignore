@@ -3,3 +3,5 @@ __pycache__/
 *.pyc
 lean-resultados.json
 lean/.lake/
+lean-zf-resultados.json
+lean-zf/.lake/

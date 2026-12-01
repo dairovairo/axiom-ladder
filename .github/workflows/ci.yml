@@ -59,8 +59,54 @@ jobs:
           path: lean-resultados.json
           retention-days: 7
 
+  # Cotas de ZF: enunciado oficial sobre el enunciado autónomo de ZF192 (James Chang, MIT).
+  # La primera compilación de su biblioteca es larga; después se reutiliza la caché.
+  lean-zf:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: lean-zf-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Lean (elan)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restaurar compilación anterior
+        uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: lean-zf/.lake
+          key: lean-zf-${{ hashFiles('lean-zf/lean-toolchain', 'lean-zf/lakefile.toml') }}-${{ github.sha }}
+          restore-keys: lean-zf-${{ hashFiles('lean-zf/lean-toolchain', 'lean-zf/lakefile.toml') }}-
+      - name: Dependencias
+        working-directory: lean-zf
+        run: |
+          lake update
+          lake exe cache get || echo "::warning::sin caché de Mathlib"
+      - name: Generar enunciados de las cotas
+        run: python3 tools/lean_cotas.py
+      - name: Compilar enunciado y biblioteca de ZF192
+        working-directory: lean-zf
+        run: lake build EscaleraZF +ZF192.Solution
+      - name: Guardar compilación
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: lean-zf/.lake
+          key: lean-zf-${{ hashFiles('lean-zf/lean-toolchain', 'lean-zf/lakefile.toml') }}-${{ github.sha }}
+      - name: Verificar pruebas
+        run: python3 tools/lean_verificar.py --proyecto lean-zf --salida lean-zf-resultados.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lean-zf-resultados
+          path: lean-zf-resultados.json
+          retention-days: 7
+
   validar:
-    needs: lean
+    needs: [lean, lean-zf]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -73,6 +119,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: lean-resultados
+          path: .
+      - name: Resultados de Lean (ZF)
+        if: github.event_name != 'pull_request' && needs.lean-zf.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-zf-resultados
           path: .
       - name: Validar datos y máquinas
         run: python tools/escalera.py validar

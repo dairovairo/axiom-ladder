@@ -2,14 +2,14 @@
   "id": "zf-192",
   "sistema": "zf",
   "estados": 192,
-  "maquina": null,
-  "maquina_externa": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC",
+  "maquina": "maquinas/zf-192.csv",
+  "maquina_externa": "https://github.com/jamesyc/BusyBeaver/blob/88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc/ZF192/data/zf192.tm",
   "certificado": {
     "tipo": "lean",
-    "enlace": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC"
+    "enlace": "https://github.com/jamesyc/BusyBeaver/tree/88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc/ZF192"
   },
   "autoria": "James Chang (con ChatGPT)",
   "fecha": "2026-11-21",
   "estado": "importada",
-  "notas": "Prueba en Lean y replay (según la wiki de bbchallenge)."
+  "notas": "Máquina que busca una contradicción en ZF. Prueba en Lean de su autor (licencia MIT): si ZF es consistente, la máquina no para y ZF no puede demostrarlo."
 }

@@ -1,0 +1,16 @@
+name = "EscaleraZF"
+defaultTargets = ["EscaleraZF"]
+
+[leanOptions]
+autoImplicit = false
+
+# Enunciado autónomo de ZF (sintaxis, cálculo, axiomas y representación de la parada) y
+# su biblioteca de pruebas, de James Chang (licencia MIT).
+[[require]]
+name = "ZF192"
+git = "https://github.com/jamesyc/BusyBeaver"
+rev = "88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc"
+subDir = "ZF192"
+
+[[lean_lib]]
+name = "EscaleraZF"

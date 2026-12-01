@@ -89,15 +89,21 @@ def cargar_lean():
     if os.path.isfile(ruta_enun):
         with open(ruta_enun, encoding="utf-8") as fh:
             out["enunciados"] = sorted(x.replace("_", "-") for x in re.findall(r"^def\s+(r_[a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
-    ruta_cotas = os.path.join(RAIZ, "lean", "Escalera", "Cotas.lean")
-    if os.path.isfile(ruta_cotas):
-        with open(ruta_cotas, encoding="utf-8") as fh:
-            out["enunciados_cotas"] = sorted(x.replace("_", "-") for x in re.findall(r"^def\s+cota_([a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
-    ruta = os.environ.get("ESCALERA_LEAN", os.path.join(RAIZ, "lean-resultados.json"))
-    if os.path.isfile(ruta):
-        with open(ruta, encoding="utf-8") as fh:
-            j = json.load(fh)
-        out["pruebas"], out["cotas"] = j.get("pruebas", {}), j.get("cotas", {})
+    for ruta_cotas in (os.path.join(RAIZ, "lean", "Escalera", "Cotas.lean"),
+                       os.path.join(RAIZ, "lean-zf", "EscaleraZF", "Cotas.lean")):
+        if os.path.isfile(ruta_cotas):
+            with open(ruta_cotas, encoding="utf-8") as fh:
+                out["enunciados_cotas"] += [x.replace("_", "-") for x in
+                                            re.findall(r"^def\s+cota_([a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M)]
+    out["enunciados_cotas"].sort()
+    for ruta in (os.environ.get("ESCALERA_LEAN", os.path.join(RAIZ, "lean-resultados.json")),
+                 os.environ.get("ESCALERA_LEAN_ZF", os.path.join(RAIZ, "lean-zf-resultados.json"))):
+        if os.path.isfile(ruta):
+            with open(ruta, encoding="utf-8") as fh:
+                j = json.load(fh)
+            for clave in ("pruebas", "cotas"):
+                for k, v in j.get(clave, {}).items():
+                    out[clave].setdefault(k, []).extend(v)
     return out
 
 

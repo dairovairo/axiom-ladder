@@ -13,6 +13,7 @@ import argparse, json, os, re, subprocess, sys, tempfile
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LEAN = os.path.join(RAIZ, "lean")
+PAQUETE = "Escalera"   # lean/ → Escalera; lean-zf/ → EscaleraZF
 PERMITIDOS = {"propext", "Classical.choice", "Quot.sound"}
 NOMBRE = re.compile(r"^([a-z0-9_]+?)(__[0-9]+)?\.lean$")
 PROHIBIDO = re.compile(
@@ -20,14 +21,15 @@ PROHIBIDO = re.compile(
     r"@\[\s*extern|\bIO\b|\bSystem\.|\bopaque\b|\baxiom\b|\bmacro\b|\bmacro_rules\b|\bsyntax\b|\belab\b|"
     r"\belab_rules\b|declare_syntax_cat|set_option\s+(debug|trace|maxHeartbeats\s+0)|\bnative_decide\b|"
     r"\bsorry\b|\badmit\b|Lean\.Elab|Lean\.Meta|ofReduceBool|ofNat_le_ofNat_of_lt_unsafe")
-IMPORT_OK = re.compile(r"^import\s+(Escalera|Foundation(\.[A-Za-z0-9_]+)*|Mathlib(\.[A-Za-z0-9_]+)*)\s*$")
+IMPORT_OK = re.compile(r"^import\s+(Escalera|EscaleraZF|Foundation(\.[A-Za-z0-9_]+)*|Mathlib(\.[A-Za-z0-9_]+)*|"
+                       r"ZF192(Support)?(\.[A-Za-z0-9_]+)*)\s*$")
 
 
 def enunciados():
     """Nombres de enunciados oficiales: relaciones (r_…) y cotas (cota_…)."""
     out = set()
     for f, pref in (("Enunciados.lean", "r_"), ("Cotas.lean", "cota_")):
-        ruta = os.path.join(LEAN, "Escalera", f)
+        ruta = os.path.join(LEAN, PAQUETE, f)
         if os.path.isfile(ruta):
             with open(ruta, encoding="utf-8") as fh:
                 out |= set(re.findall(rf"^def\s+({pref}[a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
@@ -35,7 +37,7 @@ def enunciados():
 
 
 def espacio(stmt):
-    return "Escalera.Cotas" if stmt.startswith("cota_") else "Escalera.Enunciados"
+    return f"{PAQUETE}.Cotas" if stmt.startswith("cota_") else f"{PAQUETE}.Enunciados"
 
 
 def objetivo(stmt):
@@ -65,19 +67,21 @@ def verificar(timeout=900):
     # Lean busca el paquete `Escalera` en el primer directorio de LEAN_PATH que lo contenga,
     # así que las pruebas compiladas van junto a la biblioteca, en su misma carpeta de salida.
     salida = os.path.join(LEAN, ".lake", "build", "lib", "lean")
-    os.makedirs(os.path.join(salida, "Escalera", "Pruebas"), exist_ok=True)
+    os.makedirs(os.path.join(salida, PAQUETE, "Pruebas"), exist_ok=True)
     env = {**os.environ, "LEAN_PATH": lake_lean_path()}
     tmpdir = os.path.join(LEAN, ".lake", "comprobaciones")
     os.makedirs(tmpdir, exist_ok=True)
     res = {}
-    carpeta = os.path.join(LEAN, "Escalera", "Pruebas")
+    carpeta = os.path.join(LEAN, PAQUETE, "Pruebas")
+    if not os.path.isdir(carpeta):
+        return {"enunciados": [], "pruebas": {}, "cotas": {}}
     for f in sorted(os.listdir(carpeta)):
         m = NOMBRE.match(f)
         if not m:
             continue
         mod, stmt = f[:-5], m.group(1)
         col, oid = objetivo(stmt)
-        info = {"archivo": f"lean/Escalera/Pruebas/{f}", "objetivo": f"{col}/{oid}", "ok": False}
+        info = {"archivo": f"{os.path.relpath(carpeta, RAIZ)}/{f}", "objetivo": f"{col}/{oid}", "ok": False}
         res.setdefault(col, {}).setdefault(oid, []).append(info)
         if stmt not in stmts:
             info["error"] = f"no hay enunciado oficial {espacio(stmt)}.{stmt}"
@@ -88,10 +92,10 @@ def verificar(timeout=900):
         if problema:
             info["error"] = problema
             continue
-        if f"namespace Escalera.Pruebas.{mod}" not in texto:
-            info["error"] = f"el archivo debe declarar `namespace Escalera.Pruebas.{mod}`"
+        if f"namespace {PAQUETE}.Pruebas.{mod}" not in texto:
+            info["error"] = f"el archivo debe declarar `namespace {PAQUETE}.Pruebas.{mod}`"
             continue
-        olean = os.path.join(salida, "Escalera", "Pruebas", mod + ".olean")
+        olean = os.path.join(salida, PAQUETE, "Pruebas", mod + ".olean")
         try:
             r = subprocess.run(["lean", "-o", olean, os.path.join(carpeta, f)], cwd=LEAN, env=env,
                                capture_output=True, text=True, timeout=timeout)
@@ -102,9 +106,9 @@ def verificar(timeout=900):
             info["error"] = "no compila: " + (r.stdout + r.stderr).strip()[-1500:]
             continue
         with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, dir=tmpdir) as ch:
-            ch.write(f"import Escalera.Pruebas.{mod}\n\n"
-                     f"example : {espacio(stmt)}.{stmt} := Escalera.Pruebas.{mod}.prueba\n\n"
-                     f"#print axioms Escalera.Pruebas.{mod}.prueba\n")
+            ch.write(f"import {PAQUETE}.Pruebas.{mod}\n\n"
+                     f"example : {espacio(stmt)}.{stmt} := {PAQUETE}.Pruebas.{mod}.prueba\n\n"
+                     f"#print axioms {PAQUETE}.Pruebas.{mod}.prueba\n")
             comprobacion = ch.name
         try:
             r = subprocess.run(["lean", comprobacion], cwd=LEAN, env=env, capture_output=True, text=True, timeout=timeout)
@@ -138,7 +142,11 @@ def verificar(timeout=900):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--salida", default=os.path.join(RAIZ, "lean-resultados.json"))
+    ap.add_argument("--proyecto", default="lean", help="lean o lean-zf")
     a = ap.parse_args()
+    global LEAN, PAQUETE
+    LEAN = os.path.join(RAIZ, a.proyecto)
+    PAQUETE = {"lean": "Escalera", "lean-zf": "EscaleraZF"}[a.proyecto]
     out = verificar()
     with open(a.salida, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2)
