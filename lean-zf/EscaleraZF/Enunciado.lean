@@ -1,12 +1,16 @@
-import ZF192.Challenge
+import ZF192Support.Machine.BinaryTape
+import ZF192Support.Palomar.Definitions.Statement
 
 /-!
 # Enunciado oficial de las cotas de N_ZF
 
 La teoría ZF, su cálculo de deducción, sus axiomas (con los esquemas completos de separación
-y reemplazo) y la evaluación de fórmulas en modelos vienen del enunciado autónomo
-`ZF192.Challenge` de James Chang (licencia MIT), que solo depende de la biblioteca estándar
-de Lean y se puede auditar entero.
+y reemplazo), la evaluación de fórmulas en modelos y la cinta binaria vienen de James Chang
+(licencia MIT): son las mismas definiciones que su enunciado autónomo `ZF192.Challenge`
+(que solo depende de la biblioteca estándar), tomadas de los módulos
+`ZF192Support.Logic.Source.Definitions`, `ZF192Support.Palomar.Definitions.*` y
+`ZF192Support.Machine.BinaryTape`, que son los que usa su prueba. Su herramienta de
+comparación (`comparator.json`) comprueba que coinciden con el enunciado autónomo.
 
 Aquí se generaliza su parte dependiente de la máquina a cualquier tabla: `InternalLinkedHalts`
 dice, dentro de un modelo de ZF (también no estándar), que la máquina para desde la cinta en
@@ -17,7 +21,7 @@ puede demostrar la sentencia que dice que no para.
 namespace EscaleraZF
 open PalomarZF192Arithmetic PalomarZF192Theory
 
-abbrev Row := PalomarZF192History.Row
+abbrev Row := Option (Bool × Bool × Nat)
 
 /-- Tabla de una máquina: para cada estado `q` (desde 0), la transición al leer 0 y al leer 1:
 `some (escribe, derecha, siguiente)`. El estado `n` (uno más que el último) es la parada. -/
