@@ -482,14 +482,14 @@ def tareas(datos, calc):
                   "detalle": "Construye una máquina cuya no-detención el sistema no pueda demostrar, con certificado "
                              "formal, o importa una cota publicada." + alt})
         for x in cand:
-            if fiable(x) or x["id"] in calc["cotas_lean_ok"]:
+            if x["id"] in calc["cotas_lean_ok"]:
                 continue
             if x["id"] in (datos.get("lean") or {}).get("enunciados_cotas", []):
                 t.insert(0, {"id": f"lean-{x['id']}", "tipo": "lean", "sistema": s,
                              "titulo": f"Demostrar en Lean la cota {x['estados']} de {sim}",
                              "detalle": f"Hay enunciado oficial (Escalera.Cotas.cota_{x['id'].replace('-', '_')}). "
                                         "Una prueba que compile la convierte en cota oficial sin intervención humana."})
-            else:
+            elif not fiable(x):
                 t.append({"id": f"verificar-{x['id']}", "tipo": "verificar", "sistema": s,
                           "titulo": f"Verificar la cota {x['estados']} de {sim} (entró sin verificar)",
                           "detalle": "Revisa el certificado enlazado. Si es correcto, añade una evidencia formal; "
