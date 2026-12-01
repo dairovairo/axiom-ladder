@@ -84,16 +84,25 @@ def cargar_todo():
 
 def cargar_lean():
     """Resultados de tools/lean_verificar.py (los genera la integración continua; no se suben)."""
-    out = {"enunciados": [], "pruebas": {}}
+    out = {"enunciados": [], "pruebas": {}, "cotas": {}, "enunciados_cotas": []}
     ruta_enun = os.path.join(RAIZ, "lean", "Escalera", "Enunciados.lean")
     if os.path.isfile(ruta_enun):
         with open(ruta_enun, encoding="utf-8") as fh:
             out["enunciados"] = sorted(x.replace("_", "-") for x in re.findall(r"^def\s+(r_[a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
+    ruta_cotas = os.path.join(RAIZ, "lean", "Escalera", "Cotas.lean")
+    if os.path.isfile(ruta_cotas):
+        with open(ruta_cotas, encoding="utf-8") as fh:
+            out["enunciados_cotas"] = sorted(x.replace("_", "-") for x in re.findall(r"^def\s+cota_([a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
     ruta = os.environ.get("ESCALERA_LEAN", os.path.join(RAIZ, "lean-resultados.json"))
     if os.path.isfile(ruta):
         with open(ruta, encoding="utf-8") as fh:
-            out["pruebas"] = json.load(fh).get("pruebas", {})
+            j = json.load(fh)
+        out["pruebas"], out["cotas"] = j.get("pruebas", {}), j.get("cotas", {})
     return out
+
+
+def cotas_lean_ok(datos):
+    return {cid for cid, ps in (datos.get("lean") or {}).get("cotas", {}).items() if any(p.get("ok") for p in ps)}
 
 
 def lean_ok(datos):
@@ -303,12 +312,13 @@ def calcular(datos):
 
     # Cotas oficiales: solo registros fiables; herencia solo por relaciones fiables con fuente.
     directa, candidatas = {}, defaultdict(list)
+    cotas_ok = cotas_lean_ok(datos)
     for c in datos["cotas"].values():
         s, n = c.get("sistema"), c.get("estados")
         if s not in sis or not isinstance(n, int):
             continue
         candidatas[s].append(c)
-        if fiable(c) and (s not in directa or n < directa[s][0]):
+        if (fiable(c) or c["id"] in cotas_ok) and (s not in directa or n < directa[s][0]):
             directa[s] = (n, c["id"])
     for s in candidatas:
         candidatas[s].sort(key=lambda c: (c["estados"], c["id"]))
@@ -326,7 +336,7 @@ def calcular(datos):
                 cambio = True
     return {"find": find, "nivel": nivel, "tocados": tocados, "ciclo": ciclo, "cota": cota,
             "flotantes": flotantes, "directa": directa, "validas": validas, "candidatas": candidatas,
-            "evid": evid, "refutadas": refutadas, "lean_ok": verificadas_lean}
+            "evid": evid, "refutadas": refutadas, "lean_ok": verificadas_lean, "cotas_lean_ok": cotas_ok}
 
 
 # ---------------------------------------------------------------- validación
@@ -472,7 +482,14 @@ def tareas(datos, calc):
                   "detalle": "Construye una máquina cuya no-detención el sistema no pueda demostrar, con certificado "
                              "formal, o importa una cota publicada." + alt})
         for x in cand:
-            if not fiable(x):
+            if fiable(x) or x["id"] in calc["cotas_lean_ok"]:
+                continue
+            if x["id"] in (datos.get("lean") or {}).get("enunciados_cotas", []):
+                t.insert(0, {"id": f"lean-{x['id']}", "tipo": "lean", "sistema": s,
+                             "titulo": f"Demostrar en Lean la cota {x['estados']} de {sim}",
+                             "detalle": f"Hay enunciado oficial (Escalera.Cotas.cota_{x['id'].replace('-', '_')}). "
+                                        "Una prueba que compile la convierte en cota oficial sin intervención humana."})
+            else:
                 t.append({"id": f"verificar-{x['id']}", "tipo": "verificar", "sistema": s,
                           "titulo": f"Verificar la cota {x['estados']} de {sim} (entró sin verificar)",
                           "detalle": "Revisa el certificado enlazado. Si es correcto, añade una evidencia formal; "
@@ -552,7 +569,9 @@ def construir_web(datos, destino):
                       "nivel": calc["nivel"].get(calc["find"](i))} for i, s in sorted(sis.items())],
         "relaciones": rels,
         "retos": sorted(datos["retos"].values(), key=lambda c: (c["estado"] != "abierto", c["id"])),
-        "cotas": sorted(datos["cotas"].values(), key=lambda c: (c["sistema"], c["estados"])),
+        "cotas": [{**c, "verificada_lean": c["id"] in calc["cotas_lean_ok"],
+                   "enunciado_lean": c["id"] in (datos.get("lean") or {}).get("enunciados_cotas", [])}
+                  for c in sorted(datos["cotas"].values(), key=lambda c: (c["sistema"], c["estados"]))],
         "evidencias": sorted(datos["evidencias"].values(), key=lambda e: e["id"]),
         "peldanos": [{"nivel": k, "grupos": g} for k, g in filas],
         "sueltos": sueltos,

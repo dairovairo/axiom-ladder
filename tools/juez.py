@@ -133,7 +133,15 @@ def juzgar(base, pr, cambios, config):
             if os.path.exists(os.path.join(base, ruta)):
                 cerrar.append(f"`{ruta}`: ya existe; añade otra con sufijo `__2`.")
                 continue
-            if stmt not in stmts:
+            if stmt.startswith("cota_"):
+                cid = stmt[5:].replace("_", "-")
+                c = dp["cotas"].get(cid)
+                with open(os.path.join(base, "lean", "Escalera", "Teorias.lean"), encoding="utf-8") as fh:
+                    formalizadas = {x.replace("_", "-") for x in re.findall(r"^abbrev\s+([a-z0-9_]+)\s*:", fh.read(), re.M)}
+                if not c or not c.get("maquina") or c.get("sistema") not in formalizadas:
+                    cerrar.append(f"`{ruta}`: no hay cota `{cid}` con máquina en el repositorio y sistema formalizado en Lean.")
+                    continue
+            elif stmt not in stmts:
                 cerrar.append(f"`{ruta}`: no hay enunciado oficial `Escalera.Enunciados.{stmt}`.")
                 continue
             with open(os.path.join(pr, ruta), encoding="utf-8") as fh:

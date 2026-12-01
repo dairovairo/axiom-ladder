@@ -24,8 +24,25 @@ IMPORT_OK = re.compile(r"^import\s+(Escalera|Foundation(\.[A-Za-z0-9_]+)*|Mathli
 
 
 def enunciados():
-    with open(os.path.join(LEAN, "Escalera", "Enunciados.lean"), encoding="utf-8") as fh:
-        return set(re.findall(r"^def\s+(r_[a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
+    """Nombres de enunciados oficiales: relaciones (r_…) y cotas (cota_…)."""
+    out = set()
+    for f, pref in (("Enunciados.lean", "r_"), ("Cotas.lean", "cota_")):
+        ruta = os.path.join(LEAN, "Escalera", f)
+        if os.path.isfile(ruta):
+            with open(ruta, encoding="utf-8") as fh:
+                out |= set(re.findall(rf"^def\s+({pref}[a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
+    return out
+
+
+def espacio(stmt):
+    return "Escalera.Cotas" if stmt.startswith("cota_") else "Escalera.Enunciados"
+
+
+def objetivo(stmt):
+    """('relaciones', id) o ('cotas', id) a partir del nombre del enunciado."""
+    if stmt.startswith("cota_"):
+        return "cotas", stmt[5:].replace("_", "-")
+    return "relaciones", stmt.replace("_", "-")
 
 
 def revisar_texto(texto):
@@ -59,11 +76,11 @@ def verificar(timeout=900):
         if not m:
             continue
         mod, stmt = f[:-5], m.group(1)
-        rel = stmt.replace("_", "-")
-        info = {"archivo": f"lean/Escalera/Pruebas/{f}", "relacion": rel, "ok": False}
-        res.setdefault(rel, []).append(info)
+        col, oid = objetivo(stmt)
+        info = {"archivo": f"lean/Escalera/Pruebas/{f}", "objetivo": f"{col}/{oid}", "ok": False}
+        res.setdefault(col, {}).setdefault(oid, []).append(info)
         if stmt not in stmts:
-            info["error"] = f"no hay enunciado oficial Escalera.Enunciados.{stmt}"
+            info["error"] = f"no hay enunciado oficial {espacio(stmt)}.{stmt}"
             continue
         with open(os.path.join(carpeta, f), encoding="utf-8") as fh:
             texto = fh.read()
@@ -86,7 +103,7 @@ def verificar(timeout=900):
             continue
         with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, dir=tmpdir) as ch:
             ch.write(f"import Escalera.Pruebas.{mod}\n\n"
-                     f"example : Escalera.Enunciados.{stmt} := Escalera.Pruebas.{mod}.prueba\n\n"
+                     f"example : {espacio(stmt)}.{stmt} := Escalera.Pruebas.{mod}.prueba\n\n"
                      f"#print axioms Escalera.Pruebas.{mod}.prueba\n")
             comprobacion = ch.name
         try:
@@ -114,7 +131,8 @@ def verificar(timeout=900):
             info["error"] = f"usa axiomas no permitidos: {', '.join(extra)}"
             continue
         info["ok"] = True
-    return {"enunciados": sorted(s.replace("_", "-") for s in stmts), "pruebas": res}
+    return {"enunciados": sorted(f"{objetivo(s)[0]}/{objetivo(s)[1]}" for s in stmts),
+            "pruebas": res.get("relaciones", {}), "cotas": res.get("cotas", {})}
 
 
 def main():
@@ -124,9 +142,10 @@ def main():
     out = verificar()
     with open(a.salida, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2)
-    for rel, ps in out["pruebas"].items():
-        for p in ps:
-            print(("✔" if p["ok"] else "✘"), rel, p["archivo"], p.get("error", ""))
+    for clave in ("pruebas", "cotas"):
+        for oid, ps in out[clave].items():
+            for p in ps:
+                print(("✔" if p["ok"] else "✘"), oid, p["archivo"], p.get("error", ""))
     return 0
 
 

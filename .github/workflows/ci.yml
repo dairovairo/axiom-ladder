@@ -40,6 +40,8 @@ jobs:
           LAKE_CONFIG=lake-cache.toml lake cache get --service ffl --max-revs=100 \
             --repo FormalizedFormalLogic/Foundation --package Foundation \
             || echo "::warning::sin caché de Foundation: se compila desde cero (la primera vez tarda)"
+      - name: Generar enunciados de las cotas
+        run: python3 tools/lean_cotas.py
       - name: Compilar teorías y enunciados
         working-directory: lean
         run: lake build
