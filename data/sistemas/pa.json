@@ -9,5 +9,10 @@
   "referencias": [
     "Gentzen 1936"
   ],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": false,
+    "esquemas": 1,
+    "axiomas": 7
+  }
 }

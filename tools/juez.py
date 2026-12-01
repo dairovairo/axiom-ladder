@@ -13,9 +13,10 @@ Uso:
 
 cambios.txt es la salida de `git diff --name-status main...pr`.
 """
-import argparse, importlib.util, json, os, shutil, sys, tempfile
+import argparse, importlib.util, json, os, re, shutil, sys, tempfile
 
-PERMITIDAS = ("data/sistemas/", "data/relaciones/", "data/retos/", "data/cotas/", "data/evidencias/", "maquinas/")
+PERMITIDAS = ("data/sistemas/", "data/relaciones/", "data/retos/", "data/cotas/", "data/evidencias/", "maquinas/",
+              "lean/Escalera/Pruebas/")
 
 
 def cargar_modulo(base):
@@ -36,6 +37,8 @@ def superponer(base, pr, rutas):
     res = tempfile.mkdtemp(prefix="juez-")
     for sub in ("data", "maquinas"):
         shutil.copytree(os.path.join(base, sub), os.path.join(res, sub))
+    shutil.copytree(os.path.join(base, "lean"), os.path.join(res, "lean"),
+                    ignore=shutil.ignore_patterns(".lake", "lake-packages"))
     os.makedirs(os.path.join(res, "data", "evidencias"), exist_ok=True)
     for _, ruta in rutas:
         origen = os.path.join(pr, ruta)
@@ -49,6 +52,25 @@ def superponer(base, pr, rutas):
 
 MAX_ARCHIVOS = 30
 MINIMO_ESTADOS = 5
+
+
+import re as _re
+
+# Extensiones triviales: añadir a una teoría su propia consistencia, reflexión o verdad
+# siempre sube un peldaño y no aporta nada. Se rechazan aunque sean correctas.
+TRIVIAL = _re.compile(r"\bCon\s*[(_]|\bConsis|consistencia\s+de|\bRfn\b|\bRFN\b|reflexi[oó]n\s+(uniforme|local)|"
+                      r"\bIncon\b|inconsistencia\s+de|\bTr\s*\(|predicado\s+de\s+verdad", _re.I)
+
+
+def trivial(x, base_sis):
+    texto = " ".join(str(x.get(k, "")) for k in ("simbolo", "nombre", "axiomas"))
+    if TRIVIAL.search(texto):
+        return "añade a una teoría su consistencia, reflexión o verdad: siempre sube un peldaño y no aporta"
+    ax = norm(x.get("axiomas", ""))
+    for v in base_sis.values():
+        if ax and norm(v.get("axiomas", "")) == ax:
+            return f"tiene los mismos axiomas que {v['simbolo']}"
+    return None
 
 
 def norm(t):
@@ -76,6 +98,11 @@ def juzgar(base, pr, cambios, config):
         elif st.startswith("M"):
             cerrar.append(f"`{ruta}`: lo publicado no se edita. Para añadir una fuente, una prueba o una "
                           "refutación, crea un archivo nuevo en `data/evidencias/`.")
+        elif ruta.startswith("lean/"):
+            if not re.match(r"^lean/Escalera/Pruebas/[a-z0-9_]+(__[0-9]+)?\.lean$", ruta):
+                cerrar.append(f"`{ruta}`: nombre de prueba no válido (usa `<id_de_la_relación>.lean` o `<id>__2.lean`).")
+            else:
+                rutas.append((st[0], ruta))
         elif ".." in ruta.split("/") or not ruta.endswith((".json", ".csv")) \
                 or ruta.count("/") != (2 if ruta.startswith("data/") else 1):
             cerrar.append(f"`{ruta}`: nombre o ubicación de archivo no válidos.")
@@ -92,7 +119,35 @@ def juzgar(base, pr, cambios, config):
     calc_b = esc.calcular(db)
     nuevas_maquinas = {ruta for _, ruta in rutas if ruta.startswith("maquinas/")}
 
+    lv = None
     for _, ruta in rutas:
+        if ruta.startswith("lean/"):
+            if lv is None:
+                spec = importlib.util.spec_from_file_location("lean_verificar", os.path.join(base, "tools", "lean_verificar.py"))
+                lv = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(lv)
+                lv.LEAN = os.path.join(base, "lean")
+                stmts = lv.enunciados()
+            nombre = os.path.basename(ruta)
+            stmt, mod = lv.NOMBRE.match(nombre).group(1), nombre[:-5]
+            if os.path.exists(os.path.join(base, ruta)):
+                cerrar.append(f"`{ruta}`: ya existe; añade otra con sufijo `__2`.")
+                continue
+            if stmt not in stmts:
+                cerrar.append(f"`{ruta}`: no hay enunciado oficial `Escalera.Enunciados.{stmt}`.")
+                continue
+            with open(os.path.join(pr, ruta), encoding="utf-8") as fh:
+                texto = fh.read()
+            problema = lv.revisar_texto(texto)
+            if problema:
+                cerrar.append(f"`{ruta}`: {problema}.")
+                continue
+            if f"namespace Escalera.Pruebas.{mod}" not in texto:
+                cerrar.append(f"`{ruta}`: debe declarar `namespace Escalera.Pruebas.{mod}`.")
+                continue
+            ok.append(f"`{ruta}`: prueba en Lean para `{stmt}`. Al fusionarla, la integración continua la compila; "
+                      "si demuestra el enunciado oficial con axiomas estándar, la relación pasa a verificada sola.")
+            continue
         if ruta.startswith("maquinas/"):
             if not any(c.get("maquina") == ruta for c in dp["cotas"].values()):
                 cerrar.append(f"`{ruta}`: ninguna cota usa esta máquina.")
@@ -161,6 +216,10 @@ def juzgar(base, pr, cambios, config):
         elif col == "sistemas":
             if any(norm(v["simbolo"]) == norm(x["simbolo"]) for v in db["sistemas"].values()):
                 cerrar.append(f"`{ruta}`: ya hay un sistema con el símbolo {x['simbolo']}.")
+                continue
+            tv = trivial(x, db["sistemas"])
+            if tv:
+                cerrar.append(f"`{ruta}`: sistema trivial: {tv}.")
                 continue
             if not any(r["a"] == fid or r["b"] == fid for r in dp["relaciones"].values()):
                 cerrar.append(f"`{ruta}`: un sistema nuevo necesita al menos una relación que lo sitúe.")

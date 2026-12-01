@@ -7,5 +7,10 @@
   "ordinal": null,
   "notas": "Finitamente axiomatizada y ya esencialmente indecidible.",
   "referencias": [],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": true,
+    "esquemas": 0,
+    "axiomas": 8
+  }
 }

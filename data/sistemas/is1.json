@@ -7,5 +7,10 @@
   "ordinal": "ω^ω",
   "notas": null,
   "referencias": [],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": true,
+    "esquemas": 1,
+    "axiomas": 8
+  }
 }

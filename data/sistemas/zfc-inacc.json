@@ -7,5 +7,10 @@
   "ordinal": null,
   "notas": "Equivale a ZFC + existe un universo de Grothendieck.",
   "referencias": [],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": false,
+    "esquemas": 2,
+    "axiomas": null
+  }
 }

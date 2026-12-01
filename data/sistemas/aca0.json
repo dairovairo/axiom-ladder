@@ -9,5 +9,10 @@
   "referencias": [
     "Simpson, SOSOA"
   ],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": true,
+    "esquemas": null,
+    "axiomas": null
+  }
 }

@@ -1,0 +1,13 @@
+name = "Escalera"
+defaultTargets = ["Escalera"]
+
+[leanOptions]
+autoImplicit = false
+
+[[require]]
+name = "Foundation"
+git = "https://github.com/FormalizedFormalLogic/Foundation"
+rev = "1e94c7e77b7a89c9001852a2e0ce1798c0f7cc68"
+
+[[lean_lib]]
+name = "Escalera"

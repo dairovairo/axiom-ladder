@@ -61,8 +61,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .card p{margin:4px 0;color:var(--mute);font-size:15px}
 .meta{font-size:13px;color:var(--mute);display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
 .pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--ink)}
-.pill.formalizada,.pill.revisada,.pill.resuelto{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.pill.referencia,.pill.bajar-cota,.pill.primera-cota{background:var(--accsoft);border-color:var(--acc)}
+.pill.formalizada,.pill.revisada,.pill.resuelto,.pill.verificada{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.pill.referencia,.pill.bajar-cota,.pill.primera-cota,.pill.lean{background:var(--accsoft);border-color:var(--acc)}
 .pill.sinver{border-style:dashed;color:var(--mute)}
 .refutada{text-decoration:line-through;opacity:.6}
 .f{font:500 15px Geist Mono,monospace;overflow-wrap:anywhere}
@@ -152,7 +152,7 @@ function detail(){
   ${rs.map(r=>`<div class="meta" style="margin:6px 0"><span class="f${r.refutada?' refutada':''}">${esc(r.formula)}</span><span class="pill ${esc(r.estado_efectivo)}">${esc(r.estado_efectivo)}</span>${sinv(r)?SV:''}</div>`).join('')}
   <div class="row" style="margin-top:10px"><a class="btn ghost" style="color:var(--ink)" href="${REPO}data/sistemas/${encodeURIComponent(s.id)}.json">Ver en GitHub</a></div>`;
 }
-const TT={'bajar-cota':'Bajar cota','primera-cota':'Primera cota',referencia:'Referencia',formalizar:'Formalizar',reto:'Reto',situar:'Situar'};
+const TT={lean:'Lean','bajar-cota':'Bajar cota','primera-cota':'Primera cota',referencia:'Referencia',formalizar:'Formalizar',reto:'Reto',situar:'Situar'};
 function tareas(){
   const tipos=[...new Set(D.tareas.map(t=>t.tipo))];
   $('#fT').innerHTML=[['','Todas'],...tipos.map(t=>[t,TT[t]||t])].map(([k,v])=>`<button data-ft="${esc(k)}" class="${fT===k?'on':''}">${esc(v)} <span style="opacity:.6">${k?D.tareas.filter(t=>t.tipo===k).length:D.tareas.length}</span></button>`).join('');

@@ -9,5 +9,10 @@
   "referencias": [
     "Simpson, Subsystems of Second Order Arithmetic"
   ],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": true,
+    "esquemas": null,
+    "axiomas": null
+  }
 }

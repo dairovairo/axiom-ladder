@@ -7,5 +7,10 @@
   "ordinal": "desconocido",
   "notas": null,
   "referencias": [],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": false,
+    "esquemas": null,
+    "axiomas": null
+  }
 }

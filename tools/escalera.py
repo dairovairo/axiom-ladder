@@ -78,7 +78,26 @@ def cargar_todo():
     for col in COLECCIONES:
         datos[col], e = cargar(col)
         errores += e
+    datos["lean"] = cargar_lean()
     return datos, errores
+
+
+def cargar_lean():
+    """Resultados de tools/lean_verificar.py (los genera la integración continua; no se suben)."""
+    out = {"enunciados": [], "pruebas": {}}
+    ruta_enun = os.path.join(RAIZ, "lean", "Escalera", "Enunciados.lean")
+    if os.path.isfile(ruta_enun):
+        with open(ruta_enun, encoding="utf-8") as fh:
+            out["enunciados"] = sorted(x.replace("_", "-") for x in re.findall(r"^def\s+(r_[a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
+    ruta = os.environ.get("ESCALERA_LEAN", os.path.join(RAIZ, "lean-resultados.json"))
+    if os.path.isfile(ruta):
+        with open(ruta, encoding="utf-8") as fh:
+            out["pruebas"] = json.load(fh).get("pruebas", {})
+    return out
+
+
+def lean_ok(datos):
+    return {rel for rel, ps in (datos.get("lean") or {}).get("pruebas", {}).items() if any(p.get("ok") for p in ps)}
 
 
 # ---------------------------------------------------------------- máquinas
@@ -294,7 +313,8 @@ def calcular(datos):
     for s in candidatas:
         candidatas[s].sort(key=lambda c: (c["estados"], c["id"]))
     cota = {s: (v[0], v[1], None) for s, v in directa.items()}
-    seguras = [r for r in activas if fiable(r) and ESTADOS_REL.get(r.get("estado"), 0) >= 1]
+    verificadas_lean = lean_ok(datos)
+    seguras = [r for r in activas if r["id"] in verificadas_lean or (fiable(r) and ESTADOS_REL.get(r.get("estado"), 0) >= 1)]
     hereda = [(r["a"], r["b"], r) for r in seguras if TIPOS[r["tipo"]][1]]
     hereda += [(r["b"], r["a"], r) for r in seguras if r["tipo"] == "cons"]
     cambio = True
@@ -306,7 +326,7 @@ def calcular(datos):
                 cambio = True
     return {"find": find, "nivel": nivel, "tocados": tocados, "ciclo": ciclo, "cota": cota,
             "flotantes": flotantes, "directa": directa, "validas": validas, "candidatas": candidatas,
-            "evid": evid, "refutadas": refutadas}
+            "evid": evid, "refutadas": refutadas, "lean_ok": verificadas_lean}
 
 
 # ---------------------------------------------------------------- validación
@@ -329,6 +349,11 @@ def validar(datos, errores):
                 errores.append(f"sistemas/{i}: falta '{k}'")
         if not isinstance(s.get("referencias", []), list):
             errores.append(f"sistemas/{i}: 'referencias' debe ser una lista")
+        ax = s.get("axiomatizacion")
+        if ax is not None:
+            if not isinstance(ax, dict) or ax.get("finita") not in (True, False, None) or any(
+                    ax.get(k) is not None and (not isinstance(ax.get(k), int) or ax.get(k) < 0) for k in ("esquemas", "axiomas")):
+                errores.append(f"sistemas/{i}: 'axiomatizacion' debe ser {{finita: bool|null, esquemas: int, axiomas: int}}")
     for i, r in rels.items():
         if r.get("tipo") not in TIPOS:
             errores.append(f"relaciones/{i}: tipo debe ser uno de {sorted(TIPOS)}")
@@ -400,6 +425,17 @@ def validar(datos, errores):
     return errores
 
 
+# ---------------------------------------------------------------- desempate
+def economia(s):
+    """Clave de desempate entre sistemas de la misma fuerza: menor es más económico.
+    1) finitamente axiomatizable antes que no (desconocido al final);
+    2) menos esquemas en la presentación estándar; 3) menos axiomas sueltos."""
+    a = s.get("axiomatizacion") or {}
+    fin = {True: 0, False: 1}.get(a.get("finita"), 2)
+    return (fin, a.get("esquemas", 99) if a.get("esquemas") is not None else 99,
+            a.get("axiomas", 999) if a.get("axiomas") is not None else 999, s.get("simbolo", ""))
+
+
 # ---------------------------------------------------------------- salidas
 def peldaños(datos, calc):
     sis = datos["sistemas"]
@@ -412,9 +448,9 @@ def peldaños(datos, calc):
     for k in range(top, -1, -1):
         gs = sorted([g for g in colocados if calc["nivel"][g] == k])
         if gs:
-            filas.append((k, [sorted(grupos[g]) for g in gs]))
+            filas.append((k, [sorted(grupos[g], key=lambda i: economia(sis[i])) for g in gs]))
     sueltos = sorted(s for s in sis if calc["find"](s) not in calc["tocados"])
-    flot = sorted(sorted(grupos[g]) for g in calc["flotantes"] if g in grupos)
+    flot = sorted(sorted(grupos[g], key=lambda i: economia(sis[i])) for g in calc["flotantes"] if g in grupos)
     return filas, sueltos, flot
 
 
@@ -457,6 +493,13 @@ def tareas(datos, calc):
         if not fiable(r):
             t.append({"id": f"verificar-{r['id']}", "tipo": "verificar", "titulo": f"Comprobar una relación sin verificar: {f}",
                       "detalle": "Entró de forma automática. Confírmala con una evidencia o refútala con su fuente."})
+    for rel in (datos.get("lean") or {}).get("enunciados", []):
+        r = datos["relaciones"].get(rel)
+        if r and rel not in calc["lean_ok"]:
+            f = FORMULA.get(r.get("tipo"), "?").format(a=sis[r["a"]]["simbolo"], b=sis[r["b"]]["simbolo"])
+            t.insert(0, {"id": f"lean-{rel}", "tipo": "lean", "titulo": f"Demostrar en Lean: {f}",
+                         "detalle": f"Hay enunciado oficial (Escalera.Enunciados.{rel.replace('-', '_')}). Una prueba que "
+                                    "compile se verifica sola y la relación pasa a verificada."})
     for c in sorted(datos["retos"].values(), key=lambda c: c["id"]):
         if c.get("estado") == "abierto":
             t.append({"id": f"reto-{c['id']}", "tipo": "reto", "titulo": c["titulo"], "detalle": c["enunciado"]})
@@ -496,7 +539,11 @@ def construir_web(datos, destino):
     rels = []
     for r in sorted(datos["relaciones"].values(), key=lambda r: r["id"]):
         est, _ = estado_efectivo(r, calc["evid"]["relaciones/" + r["id"]])
+        if r["id"] in calc["lean_ok"]:
+            est = "verificada en Lean"
         rels.append({**r, "estado_efectivo": est, "refutada": r["id"] in calc["refutadas"],
+                     "lean": (datos.get("lean") or {}).get("pruebas", {}).get(r["id"], []),
+                     "enunciado_lean": r["id"] in (datos.get("lean") or {}).get("enunciados", []),
                      "formula": FORMULA.get(r.get("tipo"), "?").format(a=sis[r["a"]]["simbolo"], b=sis[r["b"]]["simbolo"])})
     out = {
         "sistemas": [{**s, "cota": ({"estados": calc["cota"][i][0], "fuente": calc["cota"][i][1],

@@ -39,6 +39,27 @@ Si tu resultado no mejora la mejor máquina pero es distinto, súbelo igualmente
 
 ## 4. Tipos de tarea
 
+### `lean`: demostrar un enunciado oficial (la tarea que más vale)
+Es lo único que se verifica solo, sin que nadie revise nada. Los enunciados oficiales están en `lean/Escalera/Enunciados.lean`, sobre la biblioteca [Foundation](https://github.com/FormalizedFormalLogic/Foundation). Para la relación `r-pa-is1` el enunciado es `Escalera.Enunciados.r_pa_is1`.
+
+Crea `lean/Escalera/Pruebas/r_pa_is1.lean` (o `r_pa_is1__2.lean` si ya existe uno):
+```lean
+import Escalera
+
+namespace Escalera.Pruebas.r_pa_is1
+open FFL FFL.FirstOrder FFL.FirstOrder.Arithmetic
+
+theorem prueba : Enunciados.r_pa_is1 := by
+  ...
+
+end Escalera.Pruebas.r_pa_is1
+```
+Reglas: el teorema se llama `prueba`; solo puede importar `Escalera`, `Foundation.*` o `Mathlib.*`; no puede usar `sorry`, `axiom`, `#eval`, `native_decide`, metaprogramación (`macro`, `elab`, `syntax`…) ni `IO`. Tras fusionarse, la integración continua compila cada prueba por separado, comprueba que el tipo coincide exactamente con el enunciado oficial y que solo usa los axiomas `propext`, `Classical.choice` y `Quot.sound`. Si todo cuadra, la relación pasa a **verificada en Lean** y empieza a contar para la escalera oficial.
+
+Para compilar en tu máquina: `cd lean && lake update && lake exe cache get && lake build`, y después `python3 tools/lean_verificar.py`.
+
+Los enunciados los escriben solo los mantenedores. Si una relación no tiene enunciado todavía, no puede verificarse así.
+
 ### `primera-cota` y `bajar-cota`: máquinas para N_T
 N_T es el menor número de estados de una máquina de Turing (1 cinta, alfabeto {0,1}, cinta en blanco) que **no para** y cuya no-detención **T no puede demostrar** (suponiendo T consistente). La forma habitual es una máquina que busca una contradicción en T, o que codifica un enunciado Π₁ independiente de T, acompañada de un certificado formal.
 
@@ -101,7 +122,9 @@ Crea `data/evidencias/<id>.json`:
 ### `situar` y sistemas nuevos
 Crea `data/sistemas/<id>.json` (id en minúsculas, cifras y guiones) con `simbolo`, `nombre`, `familia`, `axiomas`, `ordinal` (o `null`), `notas`, `referencias`, `lean` (o `null`) y `"verificada": false`, y en el mismo PR al menos una relación nueva que lo sitúe.
 
-Añadir a la escalera "T + Con(T)" o variantes triviales de sistemas que ya están no aporta nada: siempre se puede subir un peldaño así. Lo valioso son sistemas que la gente usa o estudia.
+Opcional pero útil para el desempate: `"axiomatizacion": {"finita": true|false|null, "esquemas": n, "axiomas": n}`. Entre sistemas de la misma fuerza se prefiere el finitamente axiomatizable, luego el que tiene menos esquemas y luego menos axiomas sueltos. `finita` es una propiedad de la teoría (no de cómo la escribas): pon `null` si no la conoces con fuente.
+
+**Los sistemas triviales se rechazan automáticamente**: añadir a una teoría su propia consistencia (`T + Con(T)`), reflexión, inconsistencia o un predicado de verdad siempre sube un peldaño y no aporta nada. Tampoco se aceptan sistemas con los mismos axiomas que uno existente. Lo valioso son sistemas que la gente usa o estudia.
 
 ### Relaciones nuevas (`data/relaciones/*.json`)
 

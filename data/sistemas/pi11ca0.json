@@ -9,5 +9,10 @@
   "referencias": [
     "Rathjen, The art of ordinal analysis"
   ],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": true,
+    "esquemas": null,
+    "axiomas": null
+  }
 }

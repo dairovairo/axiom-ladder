@@ -1,0 +1,131 @@
+#!/usr/bin/env python3
+"""Verifica con Lean las pruebas de lean/Escalera/Pruebas/ contra los enunciados oficiales.
+
+Se ejecuta dentro de lean/ después de `lake build`. Cada prueba se compila por separado, así
+que una prueba rota o maliciosa solo se invalida a sí misma. Para cada una, un archivo de
+comprobación generado aquí exige que el teorema tenga exactamente el tipo del enunciado
+oficial y lista sus axiomas: solo se aceptan propext, Classical.choice y Quot.sound.
+
+Uso (desde la raíz del repositorio):
+  python tools/lean_verificar.py --salida lean-resultados.json
+"""
+import argparse, json, os, re, subprocess, sys, tempfile
+
+RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+LEAN = os.path.join(RAIZ, "lean")
+PERMITIDOS = {"propext", "Classical.choice", "Quot.sound"}
+NOMBRE = re.compile(r"^([a-z0-9_]+?)(__[0-9]+)?\.lean$")
+PROHIBIDO = re.compile(
+    r"#eval|#exit|run_cmd|run_elab|run_meta|\binitialize\b|builtin_initialize|\bunsafe\b|implemented_by|"
+    r"@\[\s*extern|\bIO\b|\bSystem\.|\bopaque\b|\baxiom\b|\bmacro\b|\bmacro_rules\b|\bsyntax\b|\belab\b|"
+    r"\belab_rules\b|declare_syntax_cat|set_option\s+(debug|trace|maxHeartbeats\s+0)|\bnative_decide\b|"
+    r"\bsorry\b|\badmit\b|Lean\.Elab|Lean\.Meta|ofReduceBool|ofNat_le_ofNat_of_lt_unsafe")
+IMPORT_OK = re.compile(r"^import\s+(Escalera|Foundation(\.[A-Za-z0-9_]+)*|Mathlib(\.[A-Za-z0-9_]+)*)\s*$")
+
+
+def enunciados():
+    with open(os.path.join(LEAN, "Escalera", "Enunciados.lean"), encoding="utf-8") as fh:
+        return set(re.findall(r"^def\s+(r_[a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
+
+
+def revisar_texto(texto):
+    for linea in texto.splitlines():
+        if linea.strip().startswith("import ") and not IMPORT_OK.match(linea.strip()):
+            return f"import no permitido: {linea.strip()}"
+    m = PROHIBIDO.search(re.sub(r"--[^\n]*|/-.*?-/", "", texto, flags=re.S))
+    if m:
+        return f"construcción no permitida en una prueba: {m.group(0)}"
+    return None
+
+
+def lake_lean_path():
+    r = subprocess.run(["lake", "env", "printenv", "LEAN_PATH"], cwd=LEAN, capture_output=True, text=True, check=True)
+    return r.stdout.strip()
+
+
+def verificar(timeout=900):
+    stmts = enunciados()
+    salida = os.path.join(LEAN, ".lake", "pruebas")
+    os.makedirs(os.path.join(salida, "Escalera", "Pruebas"), exist_ok=True)
+    lean_path = lake_lean_path() + os.pathsep + salida
+    env = {**os.environ, "LEAN_PATH": lean_path}
+    res = {}
+    carpeta = os.path.join(LEAN, "Escalera", "Pruebas")
+    for f in sorted(os.listdir(carpeta)):
+        m = NOMBRE.match(f)
+        if not m:
+            continue
+        mod, stmt = f[:-5], m.group(1)
+        rel = stmt.replace("_", "-")
+        info = {"archivo": f"lean/Escalera/Pruebas/{f}", "relacion": rel, "ok": False}
+        res.setdefault(rel, []).append(info)
+        if stmt not in stmts:
+            info["error"] = f"no hay enunciado oficial Escalera.Enunciados.{stmt}"
+            continue
+        with open(os.path.join(carpeta, f), encoding="utf-8") as fh:
+            texto = fh.read()
+        problema = revisar_texto(texto)
+        if problema:
+            info["error"] = problema
+            continue
+        if f"namespace Escalera.Pruebas.{mod}" not in texto:
+            info["error"] = f"el archivo debe declarar `namespace Escalera.Pruebas.{mod}`"
+            continue
+        olean = os.path.join(salida, "Escalera", "Pruebas", mod + ".olean")
+        try:
+            r = subprocess.run(["lean", "-o", olean, os.path.join(carpeta, f)], cwd=LEAN, env=env,
+                               capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            info["error"] = f"no compila en {timeout} s"
+            continue
+        if r.returncode != 0:
+            info["error"] = "no compila: " + (r.stdout + r.stderr).strip()[-1500:]
+            continue
+        with tempfile.NamedTemporaryFile("w", suffix=".lean", delete=False, dir=salida) as ch:
+            ch.write(f"import Escalera.Pruebas.{mod}\n\n"
+                     f"example : Escalera.Enunciados.{stmt} := Escalera.Pruebas.{mod}.prueba\n\n"
+                     f"#print axioms Escalera.Pruebas.{mod}.prueba\n")
+            comprobacion = ch.name
+        try:
+            r = subprocess.run(["lean", comprobacion], cwd=LEAN, env=env, capture_output=True, text=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            info["error"] = "la comprobación no termina"
+            continue
+        finally:
+            os.unlink(comprobacion)
+        texto_r = r.stdout + r.stderr
+        if r.returncode != 0:
+            info["error"] = "el teorema `prueba` no demuestra el enunciado oficial: " + texto_r.strip()[-1500:]
+            continue
+        if "does not depend on any axioms" in texto_r:
+            axiomas = []
+        else:
+            mm = re.search(r"depends on axioms:\s*\[([^\]]*)\]", texto_r)
+            if not mm:
+                info["error"] = "no se pudo leer la lista de axiomas"
+                continue
+            axiomas = [a.strip() for a in mm.group(1).split(",") if a.strip()]
+        info["axiomas"] = axiomas
+        extra = [a for a in axiomas if a not in PERMITIDOS]
+        if extra:
+            info["error"] = f"usa axiomas no permitidos: {', '.join(extra)}"
+            continue
+        info["ok"] = True
+    return {"enunciados": sorted(s.replace("_", "-") for s in stmts), "pruebas": res}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--salida", default=os.path.join(RAIZ, "lean-resultados.json"))
+    a = ap.parse_args()
+    out = verificar()
+    with open(a.salida, "w", encoding="utf-8") as fh:
+        json.dump(out, fh, ensure_ascii=False, indent=2)
+    for rel, ps in out["pruebas"].items():
+        for p in ps:
+            print(("✔" if p["ok"] else "✘"), rel, p["archivo"], p.get("error", ""))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

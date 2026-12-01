@@ -7,5 +7,10 @@
   "ordinal": null,
   "notas": "Refuta la elección (Specker 1953).",
   "referencias": [],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": true,
+    "esquemas": null,
+    "axiomas": null
+  }
 }

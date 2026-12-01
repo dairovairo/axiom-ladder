@@ -9,5 +9,10 @@
   "referencias": [
     "Kanamori, The Higher Infinite"
   ],
-  "lean": null
+  "lean": null,
+  "axiomatizacion": {
+    "finita": false,
+    "esquemas": 2,
+    "axiomas": null
+  }
 }

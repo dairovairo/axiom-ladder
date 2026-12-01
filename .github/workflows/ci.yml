@@ -10,13 +10,68 @@ permissions:
   contents: read
 
 jobs:
+  # Compila los enunciados oficiales y verifica cada prueba de lean/Escalera/Pruebas por separado.
+  # Sin permisos de escritura: el código de las pruebas no puede tocar el repositorio.
+  lean:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    concurrency:
+      group: lean-main
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Lean (elan)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restaurar compilación anterior
+        uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: lean/.lake
+          key: lean-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml') }}-${{ github.sha }}
+          restore-keys: lean-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml') }}-
+      - name: Dependencias
+        working-directory: lean
+        run: |
+          lake update
+          lake exe cache get || echo "::warning::sin caché de Mathlib"
+          LAKE_CONFIG=lake-cache.toml lake cache get --service ffl --max-revs=100 \
+            --repo FormalizedFormalLogic/Foundation --package Foundation \
+            || echo "::warning::sin caché de Foundation: se compila desde cero (la primera vez tarda)"
+      - name: Compilar teorías y enunciados
+        working-directory: lean
+        run: lake build
+      - name: Guardar compilación
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: lean/.lake
+          key: lean-${{ hashFiles('lean/lean-toolchain', 'lean/lakefile.toml') }}-${{ github.sha }}
+      - name: Verificar pruebas
+        run: python3 tools/lean_verificar.py --salida lean-resultados.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lean-resultados
+          path: lean-resultados.json
+          retention-days: 7
+
   validar:
+    needs: lean
+    if: always()
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Resultados de Lean
+        if: github.event_name != 'pull_request' && needs.lean.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-resultados
+          path: .
       - name: Validar datos y máquinas
         run: python tools/escalera.py validar
       - name: Escalera
@@ -29,7 +84,7 @@ jobs:
           path: _site
 
   desplegar:
-    if: github.event_name != 'pull_request'
+    if: always() && github.event_name != 'pull_request' && needs.validar.result == 'success'
     needs: validar
     runs-on: ubuntu-latest
     permissions:

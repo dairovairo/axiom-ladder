@@ -1,0 +1,10 @@
+{
+  "id": "r-pa-is1-ext",
+  "a": "pa",
+  "b": "is1",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": ["Hájek–Pudlák, Metamathematics of First-Order Arithmetic, cap. I"],
+  "enlace": null,
+  "argumento": "IΣ₁ es PA con la inducción restringida a fórmulas Σ₁."
+}
