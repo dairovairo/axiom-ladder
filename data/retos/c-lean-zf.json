@@ -1,0 +1,9 @@
+{
+  "id": "c-lean-zf",
+  "titulo": "Formalizar ZF en el Lean de la escalera para verificar sus cotas de N_T",
+  "enunciado": "Hoy solo las teorías aritméticas (Q, IΣ₁, PA) tienen enunciado oficial de cota en lean/Escalera. Objetivo: añadir ZF como teoría con la sentencia oficial de no-detención y un enunciado CotaNT para teorías de conjuntos. Punto de partida: la biblioteca de soporte de ZF192 de James Chang (licencia MIT, construida sobre una copia de Foundation), que ya define modelos de ZF, la aritmetización y el argumento de incompletitud. Hay que portarla a la versión de Lean y Foundation del repositorio. Las piezas se entregan como evidencias de tipo 'parcial' sobre este reto; la integración final la hacen los mantenedores.",
+  "etiquetas": ["Lean", "infraestructura", "teoría de conjuntos"],
+  "estado": "abierto",
+  "referencias": ["James Chang, ZF192 (BusyBeaver, carpeta ZF192/Support)"],
+  "enlace": "https://github.com/jamesyc/BusyBeaver/tree/88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc/ZF192"
+}
