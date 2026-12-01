@@ -1,0 +1,12 @@
+{
+  "id": "zfc-kruskal",
+  "sistema": "zfc",
+  "enunciado": "kruskal",
+  "veredicto": "demuestra",
+  "estado": "referencia",
+  "referencias": [
+    "Kruskal 1960"
+  ],
+  "enlace": null,
+  "argumento": null
+}

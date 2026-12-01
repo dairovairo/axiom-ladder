@@ -1,0 +1,12 @@
+{
+  "id": "zfc-goodstein",
+  "sistema": "zfc",
+  "enunciado": "goodstein",
+  "veredicto": "demuestra",
+  "estado": "referencia",
+  "referencias": [
+    "Goodstein 1944"
+  ],
+  "enlace": null,
+  "argumento": "La prueba usa ordinales hasta ε₀."
+}

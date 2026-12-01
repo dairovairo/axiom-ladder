@@ -1,0 +1,12 @@
+{
+  "id": "r-inacc-zfc-ext",
+  "a": "zfc-inacc",
+  "b": "zfc",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "enlace": null,
+  "argumento": "Añade un axioma a ZFC."
+}

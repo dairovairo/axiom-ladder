@@ -1,0 +1,13 @@
+{
+  "id": "zfc-proyectivos-medibles",
+  "sistema": "zfc",
+  "enunciado": "proyectivos-medibles",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Gödel (en L hay un Δ¹₂ no medible)",
+    "Martin y Steel 1989"
+  ],
+  "enlace": null,
+  "argumento": "No se demuestra en ZFC; refutarlo tampoco, si los cardinales de Woodin son consistentes."
+}

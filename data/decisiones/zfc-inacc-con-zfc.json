@@ -1,0 +1,12 @@
+{
+  "id": "zfc-inacc-con-zfc",
+  "sistema": "zfc-inacc",
+  "enunciado": "con-zfc",
+  "veredicto": "demuestra",
+  "estado": "referencia",
+  "referencias": [
+    "Hecho estándar: V_κ es un modelo de ZFC si κ es inaccesible"
+  ],
+  "enlace": null,
+  "argumento": null
+}

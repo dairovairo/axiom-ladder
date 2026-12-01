@@ -1,0 +1,12 @@
+{
+  "id": "pa-paris-harrington",
+  "sistema": "pa",
+  "enunciado": "paris-harrington",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Paris y Harrington 1977"
+  ],
+  "enlace": null,
+  "argumento": "Primer enunciado matemático natural independiente de PA."
+}

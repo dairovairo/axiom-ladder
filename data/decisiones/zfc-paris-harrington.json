@@ -1,0 +1,12 @@
+{
+  "id": "zfc-paris-harrington",
+  "sistema": "zfc",
+  "enunciado": "paris-harrington",
+  "veredicto": "demuestra",
+  "estado": "referencia",
+  "referencias": [
+    "Paris y Harrington 1977"
+  ],
+  "enlace": null,
+  "argumento": "Se demuestra con el teorema de Ramsey infinito."
+}

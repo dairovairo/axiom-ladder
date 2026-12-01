@@ -1,0 +1,13 @@
+{
+  "id": "zfc-woodins-proyectivos-medibles",
+  "sistema": "zfc-woodins",
+  "enunciado": "proyectivos-medibles",
+  "veredicto": "demuestra",
+  "estado": "referencia",
+  "referencias": [
+    "Martin y Steel 1989",
+    "Woodin"
+  ],
+  "enlace": null,
+  "argumento": "Infinitos cardinales de Woodin dan la determinación proyectiva, y con ella la medibilidad."
+}

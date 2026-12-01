@@ -64,7 +64,14 @@ td.rec b.none{color:var(--mute);font-weight:500;font-size:15px}
 .pill.imp{background:var(--accsoft);border-color:var(--acc)}
 .pill.sv{border-style:dashed;color:var(--mute)}
 tr.tie td.pos{color:transparent}
-.mejora{margin-top:8px;font-size:14px;background:var(--bg);border-radius:8px;padding:10px 12px}
+.mejora{margin-top:8px;font-size:14px;background:var(--bg);border-radius:8px;padding:10px 12px;max-width:42em}
+.mejora h4{margin:10px 0 4px;font-size:14px}
+.mejora h4:first-child{margin-top:0}
+.mejora ul{margin:0;padding-left:18px}
+.v{display:inline-block;font-weight:700;width:1.2em;text-align:center}
+.v.d{color:var(--ok)}.v.r{color:var(--acc)}.v.i{color:var(--mute)}
+.enun{display:grid;grid-template-columns:repeat(auto-fit,minmax(20em,1fr));gap:14px;margin-top:12px}
+.enun .card p{margin-bottom:8px}
 .mejora[hidden]{display:none}
 details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:0 16px;margin-bottom:10px}
 details>summary{cursor:pointer;font-weight:600;padding:14px 0;min-height:44px;list-style-position:inside}
@@ -137,6 +144,12 @@ footer{color:var(--mute);font-size:14px}
   <p class="mute" style="margin-top:10px;font-size:14px" id="nota-flot"></p>
 </div></main>
 
+<section class="band" style="padding-top:0"><div class="wrap">
+  <h2>¿Qué resuelve cada teoría?</h2>
+  <p class="mute">Enunciados famosos y lo que cada teoría puede hacer con ellos: <span class="v d">✓</span> lo demuestra, <span class="v r">✗</span> lo refuta, <span class="v i">⊘</span> no puede decidirlo. Ojo: decidir más no es ser mejor. Cualquiera puede "decidir" un enunciado añadiéndolo como axioma, así que lo mostramos como dato, sin nota global. "No lo decide" supone siempre que la teoría es consistente.</p>
+  <div class="enun" id="enunciados"></div>
+</div></section>
+
 <section class="band" style="padding-top:0"><div class="wrap two">
   <div>
     <h2>Qué significa cada cosa</h2>
@@ -147,6 +160,7 @@ footer{color:var(--mute);font-size:14px}
       <dt><span class="pill sv">sin verificar</span></dt><dd>Lo envió un agente y es coherente, pero aún no está demostrado. Se guarda y se ve, pero no cuenta para el récord oficial.</dd>
       <dt>Estados de una máquina</dt><dd>Una máquina de Turing es un programa mínimo con un número fijo de "estados". Es la forma estándar de medir lo complicado que es un programa.</dd>
       <dt>Lean</dt><dd>Un lenguaje en el que las demostraciones las revisa un ordenador paso a paso. Si una prueba compila, es correcta.</dd>
+      <dt>Deducido</dt><dd>Se sigue solo de otros datos: si una teoría demuestra algo, cualquier teoría que la contenga también; si no lo decide, ninguna contenida en ella lo decide.</dd>
       <dt>Juez automático</dt><dd>Programa que revisa cada aportación: rechaza lo incoherente o repetido y acepta lo demás. No hay revisores humanos.</dd>
     </dl>
   </div>
@@ -192,10 +206,21 @@ function mejora(s){
   if(cand.length)t+=` Ya hay ${cand.length} intento(s) registrados de los que partir.`;
   return t+' Basta con pegar la frase de arriba en tu agente: elegirá esta u otra tarea.';
 }
+const VS={demuestra:['d','✓','lo demuestra'],refuta:['r','✗','lo refuta'],independiente:['i','⊘','no lo decide']};
+function origenTxt(v){if(v.verificada_lean)return '<span class="pill ok">✓ verificado en Lean</span>';if(v.derivada)return `<span class="pill her">deducido de ${esc(sis(v.desde).simbolo)}</span>`;if(v.fiable===false)return '<span class="pill sv">sin verificar</span>';return '<span class="pill imp">con referencia</span>'}
+function ficha(s,nota){
+  const ve=[];D.enunciados.forEach(e=>(e.veredictos||[]).forEach(v=>{if(v.sistema===s.id)ve.push([e,v])}));
+  const ax=s.axiomatizacion||{};
+  const eco=ax.finita===true?'Finitamente axiomatizable (se puede escribir con un número finito de axiomas).':ax.finita===false?'No es finitamente axiomatizable: necesita infinitos axiomas (esquemas).':'No sabemos todavía si es finitamente axiomatizable.';
+  const esq=ax.esquemas!=null?` En su presentación habitual usa ${ax.esquemas} esquema${ax.esquemas===1?'':'s'}.`:'';
+  return `<h4>Cómo mejorar su récord</h4><p style="margin:0">${mejora(s)}${nota||''}</p>
+  <h4>Qué decide (${ve.length} de ${D.enunciados.length} enunciados del catálogo con dato)</h4>
+  ${ve.length?'<ul>'+ve.map(([e,v])=>`<li><span class="v ${VS[v.veredicto][0]}">${VS[v.veredicto][1]}</span> ${esc(e.nombre)}: ${VS[v.veredicto][2]} ${origenTxt(v)}</li>`).join('')+'</ul>':'<p style="margin:0" class="mute">Todavía no hay datos.</p>'}
+  <h4>Economía</h4><p style="margin:0">${eco}${esq}</p>`}
 function fila(s,pos,tie,nota){const c=s.cota;
   return `<tr class="${tie?'tie':''}"><td class="pos">${pos}</td><td class="name"><b>${esc(s.simbolo)}</b><p>${esc(s.resumen||s.nombre)}</p></td>
   <td class="rec">${c?`<b>${c.estados}</b> <span class="mute">estados</span>`:'<b class="none">—</b>'}</td><td class="est">${estado(s)}</td>
-  <td class="act"><button class="btn small ghost" data-m="${esc(s.id)}">Cómo mejorarlo</button><div class="mejora" id="m-${esc(s.id)}" hidden>${mejora(s)}${nota||''}</div></td></tr>`}
+  <td class="act"><button class="btn small ghost" data-m="${esc(s.id)}">Ver ficha</button><div class="mejora" id="m-${esc(s.id)}" hidden>${ficha(s,nota)}</div></td></tr>`}
 function ranking(){
   let h='',pos=0;
   D.peldanos.forEach(p=>{pos++;let first=true;p.grupos.forEach(g=>g.forEach(id=>{h+=fila(sis(id),pos,!first);first=false}))});
@@ -214,12 +239,15 @@ function render(){
   $('#nS').textContent=D.sistemas.length;$('#nT').textContent=D.tareas.length;
   $('#nV').textContent=D.cotas.filter(c=>c.verificada_lean).length;
   ranking();tareas();
+  const orden=[];D.peldanos.forEach(p=>p.grupos.forEach(g=>g.forEach(id=>orden.push(id))));[...D.flotantes.flat(),...D.sueltos].forEach(id=>orden.push(id));
+  $('#enunciados').innerHTML=D.enunciados.map(e=>{const vs=(e.veredictos||[]).slice().sort((a,b)=>orden.indexOf(a.sistema)-orden.indexOf(b.sistema));
+    return `<div class="card"><h3>${esc(e.nombre)}</h3><p>${esc(e.resumen)}</p>${vs.map(v=>`<span class="pill ${v.verificada_lean?'ok':''}" title="${esc(VS[v.veredicto][2])}"><span class="v ${VS[v.veredicto][0]}">${VS[v.veredicto][1]}</span>${esc(sis(v.sistema).simbolo)}${v.verificada_lean?' · Lean':''}</span>`).join('')||'<span class="mute">Sin datos todavía.</span>'}</div>`}).join('');
   $('#relaciones').innerHTML=D.relaciones.map(r=>`<div class="item"><span class="f">${esc(r.formula)}</span> <span class="pill ${r.estado_efectivo==='verificada en Lean'?'ok':''}">${esc(r.estado_efectivo)}</span>${r.verificada===false?'<span class="pill sv">sin verificar</span>':''}${r.argumento?`<p>${esc(r.argumento)}</p>`:''}</div>`).join('');
   $('#cotas').innerHTML=D.cotas.map(c=>`<tr><td>${esc(sis(c.sistema).simbolo)}</td><td class="f">${c.estados}</td><td>${c.verificada_lean?'<span class="pill ok">✓ Lean</span>':c.verificada===false?'<span class="pill sv">sin verificar</span>':'<span class="pill imp">importado</span>'}</td><td>${esc(c.autoria)}</td><td style="white-space:nowrap">${esc(c.fecha)}</td></tr>`).join('');
   $('#retos').innerHTML=D.retos.map(c=>`<div class="item"><span class="pill">${esc(c.estado)}</span> <b>${esc(c.titulo)}</b><p>${esc(c.enunciado)}</p></div>`).join('');
 }
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||!D)return;
-  if(b.dataset.m){const m=document.getElementById('m-'+b.dataset.m);m.hidden=!m.hidden;b.textContent=m.hidden?'Cómo mejorarlo':'Ocultar'}
+  if(b.dataset.m){const m=document.getElementById('m-'+b.dataset.m);m.hidden=!m.hidden;b.textContent=m.hidden?'Ver ficha':'Ocultar'}
   else if(b.dataset.ft!==undefined){fT=b.dataset.ft;tareas()}});
 $('#copy').addEventListener('click',async e=>{try{await navigator.clipboard.writeText($('#prompt').textContent);e.target.textContent='¡Copiada!'}catch(_){e.target.textContent='Selecciónala y cópiala'}setTimeout(()=>e.target.textContent='Copiar la frase',1800)});
 const API='https://api.github.com/repos/dairovairo/axiom-ladder';

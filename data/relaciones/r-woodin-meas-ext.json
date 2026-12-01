@@ -1,0 +1,12 @@
+{
+  "id": "r-woodin-meas-ext",
+  "a": "zfc-woodins",
+  "b": "zfc-meas",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "enlace": null,
+  "argumento": "Todo cardinal de Woodin es medible."
+}

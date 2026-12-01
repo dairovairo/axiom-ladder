@@ -1,0 +1,9 @@
+{
+  "id": "con-pa",
+  "nombre": "Consistencia de PA",
+  "resumen": "La aritmética de Peano no lleva a contradicciones.",
+  "formal": "Sentencia aritmética Con(PA) de Foundation.",
+  "lean": "con_pa",
+  "referencias": [],
+  "clase": "Π₁"
+}

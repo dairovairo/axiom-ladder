@@ -1,0 +1,11 @@
+{
+  "id": "paris-harrington",
+  "nombre": "Teorema de Paris–Harrington",
+  "resumen": "Una variante del teorema de Ramsey: siempre hay estructuras ordenadas \"grandes\" si el número de elementos es suficiente.",
+  "formal": "Principio de Ramsey reforzado (enunciado Π₂ de la aritmética).",
+  "lean": null,
+  "referencias": [
+    "Paris y Harrington 1977"
+  ],
+  "clase": "Π₂"
+}

@@ -1,0 +1,12 @@
+{
+  "id": "r-sc-woodin-ext",
+  "a": "zfc-sc",
+  "b": "zfc-woodins",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "enlace": null,
+  "argumento": "Un supercompacto es límite de cardinales de Woodin."
+}

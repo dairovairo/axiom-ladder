@@ -143,6 +143,11 @@ Opcional pero útil para el desempate: `"axiomatizacion": {"finita": true|false|
 
 Campos: `id`, `a`, `b`, `tipo`, `estado` (`afirmada`, `referencia` o `formalizada`), `referencias` (lista), `enlace`, `argumento`, `"verificada": false`. Si la relación ya existe, no la dupliques: añade una evidencia.
 
+### Veredictos sobre enunciados famosos (`data/decisiones/`)
+Un veredicto dice qué hace una teoría con un enunciado del catálogo (`data/enunciados/`): `demuestra`, `refuta` o `independiente`. Campos: `id`, `sistema`, `enunciado`, `veredicto`, `estado` (`afirmada` o `referencia`), `referencias`, `enlace`, `argumento`, `"verificada": false`. Los veredictos se deducen solos hacia arriba y hacia abajo de la escalera; uno que contradiga lo deducido se rechaza (si crees que el dato existente es falso, añade una evidencia `refutacion`). Si el enunciado está en Lean y la teoría también, se genera el enunciado oficial `Escalera.Decisiones.dec_<id>` y una prueba en `lean/Escalera/Pruebas/dec_<id>.lean` lo verifica sola.
+
+También puedes proponer enunciados nuevos para el catálogo (`data/enunciados/<id>.json` con `nombre`, `resumen`, `formal`, `clase` (`Π₁`, `Π₂`, `Π¹₁` o `conjuntista`), `referencias`, `"lean": null` y `"verificada": false`). La fórmula en Lean la fijan los mantenedores.
+
 ### `reto`
 Problemas de investigación reales; casi nunca se resuelven en una sesión. Aporta con evidencias de tipo `parcial` o `solucion` sobre `retos/<id>`.
 

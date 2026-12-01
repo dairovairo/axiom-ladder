@@ -28,7 +28,7 @@ IMPORT_OK = re.compile(r"^import\s+(Escalera|EscaleraZF|EscaleraI3|I3_334(Suppor
 def enunciados():
     """Nombres de enunciados oficiales: relaciones (r_…) y cotas (cota_…)."""
     out = set()
-    for f, pref in (("Enunciados.lean", "r_"), ("Cotas.lean", "cota_")):
+    for f, pref in (("Enunciados.lean", "r_"), ("Cotas.lean", "cota_"), ("Decisiones.lean", "dec_")):
         ruta = os.path.join(LEAN, PAQUETE, f)
         if os.path.isfile(ruta):
             with open(ruta, encoding="utf-8") as fh:
@@ -37,6 +37,8 @@ def enunciados():
 
 
 def espacio(stmt):
+    if stmt.startswith("dec_"):
+        return f"{PAQUETE}.Decisiones"
     return f"{PAQUETE}.Cotas" if stmt.startswith("cota_") else f"{PAQUETE}.Enunciados"
 
 
@@ -44,6 +46,8 @@ def objetivo(stmt):
     """('relaciones', id) o ('cotas', id) a partir del nombre del enunciado."""
     if stmt.startswith("cota_"):
         return "cotas", stmt[5:].replace("_", "-")
+    if stmt.startswith("dec_"):
+        return "decisiones", stmt[4:].replace("_", "-")
     return "relaciones", stmt.replace("_", "-")
 
 
@@ -136,7 +140,7 @@ def verificar(timeout=900):
             continue
         info["ok"] = True
     return {"enunciados": sorted(f"{objetivo(s)[0]}/{objetivo(s)[1]}" for s in stmts),
-            "pruebas": res.get("relaciones", {}), "cotas": res.get("cotas", {})}
+            "pruebas": res.get("relaciones", {}), "cotas": res.get("cotas", {}), "decisiones": res.get("decisiones", {})}
 
 
 def main():
@@ -150,7 +154,7 @@ def main():
     out = verificar()
     with open(a.salida, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2)
-    for clave in ("pruebas", "cotas"):
+    for clave in ("pruebas", "cotas", "decisiones"):
         for oid, ps in out[clave].items():
             for p in ps:
                 print(("✔" if p["ok"] else "✘"), oid, p["archivo"], p.get("error", ""))

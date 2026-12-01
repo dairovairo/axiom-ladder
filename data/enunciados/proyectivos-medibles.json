@@ -1,0 +1,12 @@
+{
+  "id": "proyectivos-medibles",
+  "nombre": "Medibilidad de los conjuntos proyectivos",
+  "resumen": "Todos los conjuntos de números reales \"definibles\" (proyectivos) tienen área (medida de Lebesgue) bien definida.",
+  "formal": "Todo conjunto proyectivo de reales es medible Lebesgue.",
+  "lean": null,
+  "referencias": [
+    "Martin y Steel 1989",
+    "Woodin"
+  ],
+  "clase": "conjuntista"
+}

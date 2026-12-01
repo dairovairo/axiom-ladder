@@ -1,0 +1,13 @@
+{
+  "id": "zf-ac",
+  "sistema": "zf",
+  "enunciado": "ac",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Gödel 1938",
+    "Cohen 1963"
+  ],
+  "enlace": null,
+  "argumento": "Suponiendo que ZF es consistente."
+}

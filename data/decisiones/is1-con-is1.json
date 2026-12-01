@@ -1,0 +1,12 @@
+{
+  "id": "is1-con-is1",
+  "sistema": "is1",
+  "enunciado": "con-is1",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Gödel 1931 (segundo teorema de incompletitud)"
+  ],
+  "enlace": null,
+  "argumento": "Igual que para PA."
+}

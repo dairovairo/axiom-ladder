@@ -1,0 +1,12 @@
+{
+  "id": "zfc-con-pa",
+  "sistema": "zfc",
+  "enunciado": "con-pa",
+  "veredicto": "demuestra",
+  "estado": "referencia",
+  "referencias": [
+    "Hecho estándar: ω es un modelo de PA en ZFC"
+  ],
+  "enlace": null,
+  "argumento": "ZFC construye los naturales y comprueba que satisfacen PA."
+}

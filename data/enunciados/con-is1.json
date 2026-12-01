@@ -1,0 +1,9 @@
+{
+  "id": "con-is1",
+  "nombre": "Consistencia de IΣ₁",
+  "resumen": "IΣ₁ no lleva a contradicciones.",
+  "formal": "Sentencia aritmética Con(IΣ₁) de Foundation.",
+  "lean": "con_is1",
+  "referencias": [],
+  "clase": "Π₁"
+}

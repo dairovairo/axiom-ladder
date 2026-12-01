@@ -1,0 +1,12 @@
+{
+  "id": "zfc-sc-ch",
+  "sistema": "zfc-sc",
+  "enunciado": "ch",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Lévy y Solovay 1967"
+  ],
+  "enlace": null,
+  "argumento": "Los grandes cardinales habituales sobreviven al forcing pequeño, así que no deciden la hipótesis del continuo."
+}

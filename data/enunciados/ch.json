@@ -1,0 +1,12 @@
+{
+  "id": "ch",
+  "nombre": "Hipótesis del continuo",
+  "resumen": "No hay ningún tamaño de infinito entre el de los números naturales y el de los números reales.",
+  "formal": "2^ℵ₀ = ℵ₁.",
+  "lean": null,
+  "referencias": [
+    "Gödel 1940",
+    "Cohen 1963"
+  ],
+  "clase": "conjuntista"
+}

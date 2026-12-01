@@ -1,0 +1,12 @@
+{
+  "id": "pa-con-pa",
+  "sistema": "pa",
+  "enunciado": "con-pa",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Gödel 1931 (segundo teorema de incompletitud)"
+  ],
+  "enlace": null,
+  "argumento": "Si PA es consistente, no demuestra su propia consistencia; y por ser Σ₁-correcta tampoco la refuta."
+}

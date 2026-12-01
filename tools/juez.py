@@ -16,6 +16,7 @@ cambios.txt es la salida de `git diff --name-status main...pr`.
 import argparse, importlib.util, json, os, re, shutil, sys, tempfile
 
 PERMITIDAS = ("data/sistemas/", "data/relaciones/", "data/retos/", "data/cotas/", "data/evidencias/", "maquinas/",
+              "data/enunciados/", "data/decisiones/",
               "lean/Escalera/Pruebas/", "lean-zf/EscaleraZF/Pruebas/", "lean-i3/EscaleraI3/Pruebas/")
 
 
@@ -270,6 +271,25 @@ def juzgar(base, pr, cambios, config):
                 continue
             ok.append(f"`{ruta}`: evidencia de tipo {x['tipo']} sobre {x['objetivo']}.")
             esperar.append(f"`{ruta}`: que la fuente diga lo que se afirma no se comprueba aquí.")
+
+        elif col == "enunciados":
+            if x.get("lean"):
+                cerrar.append(f"`{ruta}`: el campo `lean` lo ponen los mantenedores; propón la fórmula como evidencia.")
+                continue
+            if any(norm(v["nombre"]) == norm(x["nombre"]) for v in db["enunciados"].values()):
+                cerrar.append(f"`{ruta}`: ya existe un enunciado con ese nombre.")
+                continue
+            ok.append(f"`{ruta}`: enunciado nuevo para el catálogo.")
+            esperar.append(f"`{ruta}`: que el texto describa bien el enunciado no se comprueba aquí.")
+
+        elif col == "decisiones":
+            dup = [d for d in db["decisiones"].values() if (d["sistema"], d["enunciado"]) == (x["sistema"], x["enunciado"])]
+            if dup:
+                cerrar.append(f"`{ruta}`: ya hay un veredicto de {x['sistema']} sobre {x['enunciado']} ({dup[0]['id']}). "
+                              "Si es falso, añade una evidencia de tipo refutacion.")
+                continue
+            ok.append(f"`{ruta}`: veredicto nuevo ({x['sistema']} {x['veredicto']} {x['enunciado']}), coherente con los demás.")
+            esperar.append(f"`{ruta}`: la fuente no se comprueba aquí; no cuenta como verificado hasta tener prueba en Lean.")
 
         elif col == "retos":
             if x.get("estado") != "abierto":

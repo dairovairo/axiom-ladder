@@ -1,0 +1,12 @@
+{
+  "id": "zf-ad-proyectivos-medibles",
+  "sistema": "zf-ad",
+  "enunciado": "proyectivos-medibles",
+  "veredicto": "demuestra",
+  "estado": "referencia",
+  "referencias": [
+    "Mycielski y Świerczkowski 1964"
+  ],
+  "enlace": null,
+  "argumento": "Bajo AD todo conjunto de reales es medible."
+}

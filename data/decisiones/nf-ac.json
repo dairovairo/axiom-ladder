@@ -1,0 +1,12 @@
+{
+  "id": "nf-ac",
+  "sistema": "nf",
+  "enunciado": "ac",
+  "veredicto": "refuta",
+  "estado": "referencia",
+  "referencias": [
+    "Specker 1953"
+  ],
+  "enlace": null,
+  "argumento": null
+}

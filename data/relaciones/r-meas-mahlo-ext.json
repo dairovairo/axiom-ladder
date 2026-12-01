@@ -1,0 +1,12 @@
+{
+  "id": "r-meas-mahlo-ext",
+  "a": "zfc-meas",
+  "b": "zfc-mahlo",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "enlace": null,
+  "argumento": "Todo cardinal medible es de Mahlo."
+}

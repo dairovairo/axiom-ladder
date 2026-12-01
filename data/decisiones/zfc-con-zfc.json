@@ -1,0 +1,12 @@
+{
+  "id": "zfc-con-zfc",
+  "sistema": "zfc",
+  "enunciado": "con-zfc",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Gödel 1931 (segundo teorema de incompletitud)"
+  ],
+  "enlace": null,
+  "argumento": "Suponiendo que ZFC es consistente y Σ₁-correcta."
+}

@@ -1,0 +1,12 @@
+{
+  "id": "kruskal",
+  "nombre": "Teorema del árbol de Kruskal",
+  "resumen": "En toda sucesión infinita de árboles finitos, alguno se puede encajar dentro de uno posterior.",
+  "formal": "Los árboles finitos están bien cuasiordenados por encaje homeomorfo.",
+  "lean": null,
+  "referencias": [
+    "Kruskal 1960",
+    "Friedman (en Simpson 1985)"
+  ],
+  "clase": "Π¹₁"
+}

@@ -1,0 +1,9 @@
+{
+  "id": "con-zfc",
+  "nombre": "Consistencia de ZFC",
+  "resumen": "La teoría de conjuntos habitual no lleva a contradicciones.",
+  "formal": "Sentencia aritmética Con(ZFC).",
+  "lean": null,
+  "referencias": [],
+  "clase": "Π₁"
+}

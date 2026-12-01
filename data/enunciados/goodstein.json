@@ -1,0 +1,12 @@
+{
+  "id": "goodstein",
+  "nombre": "Teorema de Goodstein",
+  "resumen": "Ciertas sucesiones de números que crecen de forma explosiva acaban siempre en 0.",
+  "formal": "Toda sucesión de Goodstein termina en 0 (enunciado Π₂ de la aritmética).",
+  "lean": null,
+  "referencias": [
+    "Goodstein 1944",
+    "Kirby y Paris 1982"
+  ],
+  "clase": "Π₂"
+}

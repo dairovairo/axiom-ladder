@@ -50,6 +50,12 @@ Los enunciados oficiales de las relaciones están en `lean/Escalera/Enunciados.l
 
 Hoy hay enunciados para tres relaciones entre Q, IΣ₁ y PA (dos ya demostradas) y para las cotas de N_T de esas teorías: `lean/Escalera/Maquinas.lean` define las máquinas de Turing, demuestra que "parar" es computable y fija la fórmula aritmética oficial de "la máquina no para" (con la prueba de que en ℕ significa exactamente eso); `tools/lean_cotas.py` genera un enunciado `CotaNT` por cada cota con máquina en el repositorio. La primera es la máquina de 196 estados para PA de James Chang. Extender esto a Z₂, ZFC y grandes cardinales exige formalizar esas teorías, que Foundation todavía no cubre con incompletitud.
 
+## Qué resuelve cada teoría
+
+Además de la fuerza, cada teoría tiene una ficha con su **poder de decisión** sobre un catálogo de enunciados famosos (`data/enunciados/`: consistencia de PA y de ZFC, Goodstein, Paris–Harrington, Kruskal, la hipótesis del continuo, el axioma de elección, la medibilidad de los proyectivos…) y su **economía** (axiomatización). Los veredictos (`data/decisiones/`) se deducen solos a lo largo de la escalera: lo que demuestra una teoría lo demuestra cualquiera que la contenga, y lo que no decide no lo decide ninguna contenida en ella; si dos datos chocan, la validación falla. Los enunciados aritméticos que ya están en Lean (`lean/Escalera/Referencia.lean`) tienen veredictos verificables por ordenador; hoy, "PA no decide Con(PA)" e "IΣ₁ no decide Con(IΣ₁)" están demostrados.
+
+No hay nota global de "valor": decidir más no es ser mejor (basta añadir el enunciado como axioma), y la naturalidad de un axioma es un juicio humano. Los datos se muestran por separado.
+
 ## Desempate
 
 Entre sistemas de la misma fuerza (mismo peldaño) se ordena por minimalidad: primero los finitamente axiomatizables, después los de menos esquemas, después los de menos axiomas sueltos.

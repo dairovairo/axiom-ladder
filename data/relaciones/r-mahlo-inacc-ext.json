@@ -1,0 +1,12 @@
+{
+  "id": "r-mahlo-inacc-ext",
+  "a": "zfc-mahlo",
+  "b": "zfc-inacc",
+  "tipo": "ext",
+  "estado": "referencia",
+  "referencias": [
+    "Kanamori, The Higher Infinite"
+  ],
+  "enlace": null,
+  "argumento": "Todo cardinal de Mahlo es inaccesible."
+}

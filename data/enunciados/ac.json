@@ -1,0 +1,12 @@
+{
+  "id": "ac",
+  "nombre": "Axioma de elección",
+  "resumen": "De cualquier familia de conjuntos no vacíos se puede escoger un elemento de cada uno.",
+  "formal": "Todo conjunto de conjuntos no vacíos tiene función de elección.",
+  "lean": null,
+  "referencias": [
+    "Gödel 1938",
+    "Cohen 1963"
+  ],
+  "clase": "conjuntista"
+}

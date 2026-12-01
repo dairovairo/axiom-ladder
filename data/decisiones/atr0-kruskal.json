@@ -1,0 +1,12 @@
+{
+  "id": "atr0-kruskal",
+  "sistema": "atr0",
+  "enunciado": "kruskal",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Friedman (en Simpson, Nonprovability of certain combinatorial properties of finite trees, 1985)"
+  ],
+  "enlace": null,
+  "argumento": "Ni siquiera la matemática predicativa basta."
+}

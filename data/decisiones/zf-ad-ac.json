@@ -1,0 +1,12 @@
+{
+  "id": "zf-ad-ac",
+  "sistema": "zf-ad",
+  "enunciado": "ac",
+  "veredicto": "refuta",
+  "estado": "referencia",
+  "referencias": [
+    "Mycielski y Steinhaus 1962"
+  ],
+  "enlace": null,
+  "argumento": "La determinación contradice la elección."
+}

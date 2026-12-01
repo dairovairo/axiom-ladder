@@ -14,6 +14,8 @@ sys.path.insert(0, os.path.join(RAIZ, "tools"))
 import escalera  # noqa: E402
 
 DESTINO = os.path.join(RAIZ, "lean", "Escalera", "Cotas.lean")
+DESTINO_DEC = os.path.join(RAIZ, "lean", "Escalera", "Decisiones.lean")
+VEREDICTO_LEAN = {"demuestra": "Demuestra", "refuta": "Refuta", "independiente": "Independiente"}
 DESTINO_ZF = os.path.join(RAIZ, "lean-zf", "EscaleraZF", "Cotas.lean")
 SISTEMAS_ZF = {"zf"}
 DESTINO_I3 = os.path.join(RAIZ, "lean-i3", "EscaleraI3", "Cotas.lean")
@@ -110,6 +112,22 @@ def generar_i3():
     return "\n".join(partes)
 
 
+def generar_decisiones():
+    datos, errores = escalera.cargar_todo()
+    teorias = teorias_formalizadas()
+    partes = ["-- Archivo generado por tools/lean_cotas.py a partir de data/decisiones/. No lo edites a mano.",
+              "import Escalera.Referencia", "", "namespace Escalera.Decisiones", "open Escalera", ""]
+    for did, d in sorted(datos["decisiones"].items()):
+        e = datos["enunciados"].get(d.get("enunciado"), {})
+        if d.get("sistema") not in teorias or not e.get("lean") or d.get("veredicto") not in VEREDICTO_LEAN:
+            continue
+        partes += [f"/-- `data/decisiones/{did}.json`: {d['sistema']} {d['veredicto']} «{e['nombre']}». -/",
+                   f"def dec_{did.replace('-', '_')} : Prop := "
+                   f"{VEREDICTO_LEAN[d['veredicto']]} {d['sistema'].replace('-', '_')} Referencia.{e['lean']}", ""]
+    partes += ["end Escalera.Decisiones", ""]
+    return "\n".join(partes)
+
+
 def generar():
     datos, errores = escalera.cargar_todo()
     teorias = teorias_formalizadas()
@@ -132,7 +150,8 @@ def generar():
 
 
 def main():
-    for destino, texto in ((DESTINO, generar()), (DESTINO_ZF, generar_zf()), (DESTINO_I3, generar_i3())):
+    for destino, texto in ((DESTINO, generar()), (DESTINO_DEC, generar_decisiones()), (DESTINO_ZF, generar_zf()),
+                           (DESTINO_I3, generar_i3())):
         if "--comprobar" in sys.argv:
             actual = open(destino, encoding="utf-8").read() if os.path.exists(destino) else ""
             if actual != texto:

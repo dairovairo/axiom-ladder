@@ -1,0 +1,12 @@
+{
+  "id": "pa-goodstein",
+  "sistema": "pa",
+  "enunciado": "goodstein",
+  "veredicto": "independiente",
+  "estado": "referencia",
+  "referencias": [
+    "Kirby y Paris 1982"
+  ],
+  "enlace": null,
+  "argumento": "Es verdadero pero PA no lo demuestra."
+}

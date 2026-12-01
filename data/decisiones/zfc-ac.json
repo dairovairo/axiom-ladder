@@ -1,0 +1,10 @@
+{
+  "id": "zfc-ac",
+  "sistema": "zfc",
+  "enunciado": "ac",
+  "veredicto": "demuestra",
+  "estado": "referencia",
+  "referencias": ["Es uno de los axiomas de ZFC"],
+  "enlace": null,
+  "argumento": "La «C» de ZFC es precisamente el axioma de elección."
+}

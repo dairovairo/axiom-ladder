@@ -22,7 +22,7 @@ from collections import defaultdict
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(RAIZ, "data")
-COLECCIONES = ("sistemas", "relaciones", "retos", "cotas", "evidencias")
+COLECCIONES = ("sistemas", "relaciones", "retos", "cotas", "evidencias", "enunciados", "decisiones")
 
 TIPOS = {
     # tipo: (escalón estricto, hereda cotas de N_T de A a B, mismo peldaño)
@@ -37,6 +37,7 @@ FORMULA = {"con": "{a} ⊢ Con({b})", "ext": "{a} ⊇ {b}", "cons": "{a} ≡Π�
            "equi": "{a} ≡ {b}", "rel": "Con({a}) → Con({b})", "ord": "|{a}| > |{b}|"}
 ESTADOS_REL = {"afirmada": 0, "referencia": 1, "formalizada": 2, "revisada": 3}
 ESTADOS_COTA = {"importada", "propuesta", "revisada"}
+VEREDICTOS = {"demuestra", "refuta", "independiente"}
 CERTIFICADOS = {"lean", "rocq", "isabelle", "metamath", "papel", "otro"}
 TIPOS_EVIDENCIA = {"referencia": 1, "formal": 2, "refutacion": None, "solucion": None, "parcial": None}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
@@ -84,7 +85,11 @@ def cargar_todo():
 
 def cargar_lean():
     """Resultados de tools/lean_verificar.py (los genera la integración continua; no se suben)."""
-    out = {"enunciados": [], "pruebas": {}, "cotas": {}, "enunciados_cotas": []}
+    out = {"enunciados": [], "pruebas": {}, "cotas": {}, "enunciados_cotas": [], "decisiones": {}, "enunciados_decisiones": []}
+    ruta_dec = os.path.join(RAIZ, "lean", "Escalera", "Decisiones.lean")
+    if os.path.isfile(ruta_dec):
+        with open(ruta_dec, encoding="utf-8") as fh:
+            out["enunciados_decisiones"] = sorted(x.replace("_", "-") for x in re.findall(r"^def\s+dec_([a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
     ruta_enun = os.path.join(RAIZ, "lean", "Escalera", "Enunciados.lean")
     if os.path.isfile(ruta_enun):
         with open(ruta_enun, encoding="utf-8") as fh:
@@ -103,7 +108,7 @@ def cargar_lean():
         if os.path.isfile(ruta):
             with open(ruta, encoding="utf-8") as fh:
                 j = json.load(fh)
-            for clave in ("pruebas", "cotas"):
+            for clave in ("pruebas", "cotas", "decisiones"):
                 for k, v in j.get(clave, {}).items():
                     out[clave].setdefault(k, []).extend(v)
     return out
@@ -347,14 +352,79 @@ def calcular(datos):
             "evid": evid, "refutadas": refutadas, "lean_ok": verificadas_lean, "cotas_lean_ok": cotas_ok}
 
 
+# ---------------------------------------------------------------- decisiones
+def contenciones(datos, calc):
+    """Ternas (mayor, menor, solo_pi1): todo teorema de `menor` es teorema de `mayor`; con
+    solo_pi1 = True, solo para enunciados Π₁ (la dirección inversa de una relación `cons`)."""
+    out = []
+    for r in calc["validas"]:
+        if r["id"] in calc["refutadas"] or r["tipo"] not in ("ext", "cons"):
+            continue
+        if not (r["id"] in calc["lean_ok"] or (fiable(r) and ESTADOS_REL.get(r.get("estado"), 0) >= 1)):
+            continue
+        out.append((r["a"], r["b"], False))
+        if r["tipo"] == "cons":
+            out.append((r["b"], r["a"], True))
+    return out
+
+
+def decisiones_ok(datos):
+    return {d for d, ps in (datos.get("lean") or {}).get("decisiones", {}).items() if any(p.get("ok") for p in ps)}
+
+
+def calcular_decisiones(datos, calc):
+    """Veredictos registrados más los que se deducen: lo que demuestra una teoría lo demuestra
+    cualquiera que la contenga, y si una teoría no decide algo, tampoco lo decide ninguna contenida
+    en ella. Devuelve ({(sistema, enunciado): info}, conflictos)."""
+    ok = decisiones_ok(datos)
+    tabla, conflictos = {}, []
+    for d in sorted(datos["decisiones"].values(), key=lambda d: d["id"]):
+        k = (d.get("sistema"), d.get("enunciado"))
+        info = {"veredicto": d.get("veredicto"), "origen": d["id"], "derivada": False,
+                "verificada_lean": d["id"] in ok, "fiable": fiable(d) or d["id"] in ok, "estado": d.get("estado")}
+        if k in tabla and tabla[k]["veredicto"] != info["veredicto"]:
+            conflictos.append(f"decisiones/{d['id']}: contradice a {tabla[k]['origen']} sobre {k[1]} en {k[0]}")
+            continue
+        if k not in tabla or (info["fiable"] and not tabla[k]["fiable"]):
+            tabla[k] = info
+    pares = contenciones(datos, calc)
+    cambio = True
+    while cambio:
+        cambio = False
+        for (s, e), info in list(tabla.items()):
+            if not info["fiable"]:
+                continue
+            pi1 = datos["enunciados"].get(e, {}).get("clase") == "Π₁"
+            for mayor, menor, solo_pi1 in pares:
+                if solo_pi1 and not pi1:
+                    continue
+                if info["veredicto"] in ("demuestra", "refuta") and s == menor:
+                    destino = mayor
+                elif info["veredicto"] == "independiente" and s == mayor:
+                    destino = menor
+                else:
+                    continue
+                k = (destino, e)
+                if k in tabla:
+                    if tabla[k]["veredicto"] != info["veredicto"]:
+                        msg = f"{e}: {destino} sale '{info['veredicto']}' (por {s}) y '{tabla[k]['veredicto']}' (por {tabla[k]['origen']})"
+                        if msg not in conflictos:
+                            conflictos.append(msg)
+                    continue
+                tabla[k] = {"veredicto": info["veredicto"], "origen": info["origen"], "derivada": True, "desde": s,
+                            "verificada_lean": False, "fiable": True, "estado": info["estado"]}
+                cambio = True
+    return tabla, conflictos
+
+
 # ---------------------------------------------------------------- validación
 def es_https(u):
     return u is None or (isinstance(u, str) and re.match(r"^https://\S+$", u) is not None)
 
 
 def validar(datos, errores):
-    sis, rels, retos, cotas, evs = (datos[k] for k in COLECCIONES)
-    objetivos = {f"{col}/{k}" for col in ("sistemas", "relaciones", "retos", "cotas") for k in datos[col]}
+    sis, rels, retos, cotas, evs = (datos[k] for k in COLECCIONES[:5])
+    objetivos = {f"{col}/{k}" for col in ("sistemas", "relaciones", "retos", "cotas", "enunciados", "decisiones") for k in datos[col]}
     for col in COLECCIONES:
         for i, x in datos[col].items():
             if not ID_RE.match(i):
@@ -409,6 +479,25 @@ def validar(datos, errores):
             errores.append(f"evidencias/{i}: una evidencia formal exige enlace a la prueba")
         if not es_https(e.get("enlace")):
             errores.append(f"evidencias/{i}: enlace debe empezar por https://")
+    for i, e in datos["enunciados"].items():
+        for k in ("nombre", "resumen"):
+            if not isinstance(e.get(k), str) or not e[k].strip():
+                errores.append(f"enunciados/{i}: falta '{k}'")
+        if e.get("lean") is not None and not (isinstance(e["lean"], str) and re.match(r"^[a-z0-9_]+$", e["lean"])):
+            errores.append(f"enunciados/{i}: 'lean' debe ser el nombre de una definición de Escalera.Referencia o null")
+    for i, d in datos["decisiones"].items():
+        if d.get("sistema") not in sis:
+            errores.append(f"decisiones/{i}: sistema {d.get('sistema')!r} no existe")
+        if d.get("enunciado") not in datos["enunciados"]:
+            errores.append(f"decisiones/{i}: enunciado {d.get('enunciado')!r} no existe")
+        if d.get("veredicto") not in VEREDICTOS:
+            errores.append(f"decisiones/{i}: veredicto debe ser uno de {sorted(VEREDICTOS)}")
+        if d.get("estado") not in ("afirmada", "referencia", "formalizada"):
+            errores.append(f"decisiones/{i}: estado debe ser afirmada, referencia o formalizada")
+        if d.get("estado") != "afirmada" and not (d.get("referencias") or d.get("enlace")):
+            errores.append(f"decisiones/{i}: con estado '{d.get('estado')}' hace falta referencia o enlace")
+        if not es_https(d.get("enlace")):
+            errores.append(f"decisiones/{i}: enlace debe empezar por https://")
     for i, c in cotas.items():
         if c.get("sistema") not in sis:
             errores.append(f"cotas/{i}: sistema {c.get('sistema')!r} no existe")
@@ -439,7 +528,9 @@ def validar(datos, errores):
         if f.endswith(".csv"):
             _, e = leer_maquina(os.path.join(RAIZ, "maquinas", f))
             errores += [f"maquinas/{f}: {x}" for x in e]
-    errores += calcular(datos)["ciclo"]
+    calc = calcular(datos)
+    errores += calc["ciclo"]
+    errores += [f"decisiones incoherentes: {c}" for c in calcular_decisiones(datos, calc)[1]]
     return errores
 
 
@@ -525,6 +616,20 @@ def tareas(datos, calc):
             t.insert(0, {"id": f"lean-{rel}", "tipo": "lean", "titulo": f"Demostrar en Lean: {f}",
                          "detalle": f"Hay enunciado oficial (Escalera.Enunciados.{rel.replace('-', '_')}). Una prueba que "
                                     "compile se verifica sola y la relación pasa a verificada."})
+    ok_dec = decisiones_ok(datos)
+    for did in (datos.get("lean") or {}).get("enunciados_decisiones", []):
+        d = datos["decisiones"].get(did)
+        if d and did not in ok_dec:
+            en = datos["enunciados"].get(d["enunciado"], {}).get("nombre", d["enunciado"])
+            t.insert(0, {"id": f"lean-dec-{did}", "tipo": "lean", "sistema": d["sistema"],
+                         "titulo": f"Demostrar en Lean: {sis[d['sistema']]['simbolo']} {d['veredicto']} «{en}»",
+                         "detalle": f"Hay enunciado oficial (Escalera.Decisiones.dec_{did.replace('-', '_')}). Una prueba que compile "
+                                    "lo deja verificado en la ficha de la teoría."})
+    for e in sorted(datos["enunciados"].values(), key=lambda e: e["id"]):
+        if not e.get("lean"):
+            t.append({"id": f"enunciado-{e['id']}", "tipo": "formalizar", "titulo": f"Escribir en Lean el enunciado «{e['nombre']}»",
+                      "detalle": "Propón una fórmula aritmética o conjuntista fiel en Lean como evidencia de tipo 'parcial' "
+                                 f"sobre enunciados/{e['id']}. Hasta que exista, sus veredictos no se pueden verificar por ordenador."})
     for c in sorted(datos["retos"].values(), key=lambda c: c["id"]):
         if c.get("estado") == "abierto":
             t.append({"id": f"reto-{c['id']}", "tipo": "reto", "titulo": c["titulo"], "detalle": c["enunciado"]})
@@ -559,6 +664,7 @@ def cmd_escalera(datos):
 
 def construir_web(datos, destino):
     calc = calcular(datos)
+    tdec, _ = calcular_decisiones(datos, calc)
     filas, sueltos, flot = peldaños(datos, calc)
     sis = datos["sistemas"]
     rels = []
@@ -581,6 +687,9 @@ def construir_web(datos, destino):
                    "enunciado_lean": c["id"] in (datos.get("lean") or {}).get("enunciados_cotas", [])}
                   for c in sorted(datos["cotas"].values(), key=lambda c: (c["sistema"], c["estados"]))],
         "evidencias": sorted(datos["evidencias"].values(), key=lambda e: e["id"]),
+        "enunciados": [{**e, "veredictos": [{"sistema": s_, **{k: v for k, v in info.items()}}
+                                             for (s_, e_), info in sorted(tdec.items()) if e_ == e["id"]]}
+                       for e in sorted(datos["enunciados"].values(), key=lambda e: e["id"])],
         "peldanos": [{"nivel": k, "grupos": g} for k, g in filas],
         "sueltos": sueltos,
         "flotantes": flot,
