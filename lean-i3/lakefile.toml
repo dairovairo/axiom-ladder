@@ -1,0 +1,15 @@
+name = "EscaleraI3"
+defaultTargets = ["EscaleraI3"]
+
+[leanOptions]
+autoImplicit = false
+
+# Definiciones de ZFC + I3 y biblioteca de pruebas de I3-334, de James Chang (licencia MIT).
+[[require]]
+name = "I3_334"
+git = "https://github.com/jamesyc/BusyBeaver"
+rev = "88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc"
+subDir = "I3-334"
+
+[[lean_lib]]
+name = "EscaleraI3"

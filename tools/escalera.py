@@ -90,14 +90,16 @@ def cargar_lean():
         with open(ruta_enun, encoding="utf-8") as fh:
             out["enunciados"] = sorted(x.replace("_", "-") for x in re.findall(r"^def\s+(r_[a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M))
     for ruta_cotas in (os.path.join(RAIZ, "lean", "Escalera", "Cotas.lean"),
-                       os.path.join(RAIZ, "lean-zf", "EscaleraZF", "Cotas.lean")):
+                       os.path.join(RAIZ, "lean-zf", "EscaleraZF", "Cotas.lean"),
+                       os.path.join(RAIZ, "lean-i3", "EscaleraI3", "Cotas.lean")):
         if os.path.isfile(ruta_cotas):
             with open(ruta_cotas, encoding="utf-8") as fh:
                 out["enunciados_cotas"] += [x.replace("_", "-") for x in
                                             re.findall(r"^def\s+cota_([a-z0-9_]+)\s*:\s*Prop", fh.read(), re.M)]
     out["enunciados_cotas"].sort()
     for ruta in (os.environ.get("ESCALERA_LEAN", os.path.join(RAIZ, "lean-resultados.json")),
-                 os.environ.get("ESCALERA_LEAN_ZF", os.path.join(RAIZ, "lean-zf-resultados.json"))):
+                 os.environ.get("ESCALERA_LEAN_ZF", os.path.join(RAIZ, "lean-zf-resultados.json")),
+                 os.environ.get("ESCALERA_LEAN_I3", os.path.join(RAIZ, "lean-i3-resultados.json"))):
         if os.path.isfile(ruta):
             with open(ruta, encoding="utf-8") as fh:
                 j = json.load(fh)

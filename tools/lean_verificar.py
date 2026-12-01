@@ -21,7 +21,7 @@ PROHIBIDO = re.compile(
     r"@\[\s*extern|\bIO\b|\bSystem\.|\bopaque\b|\baxiom\b|\bmacro\b|\bmacro_rules\b|\bsyntax\b|\belab\b|"
     r"\belab_rules\b|declare_syntax_cat|set_option\s+(debug|trace|maxHeartbeats\s+0)|\bnative_decide\b|"
     r"\bsorry\b|\badmit\b|Lean\.Elab|Lean\.Meta|ofReduceBool|ofNat_le_ofNat_of_lt_unsafe")
-IMPORT_OK = re.compile(r"^import\s+(Escalera|EscaleraZF|Foundation(\.[A-Za-z0-9_]+)*|Mathlib(\.[A-Za-z0-9_]+)*|"
+IMPORT_OK = re.compile(r"^import\s+(Escalera|EscaleraZF|EscaleraI3|I3_334(Support)?(\.[A-Za-z0-9_]+)*|Foundation(\.[A-Za-z0-9_]+)*|Mathlib(\.[A-Za-z0-9_]+)*|"
                        r"ZF192(Support)?(\.[A-Za-z0-9_]+)*)\s*$")
 
 
@@ -142,11 +142,11 @@ def verificar(timeout=900):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--salida", default=os.path.join(RAIZ, "lean-resultados.json"))
-    ap.add_argument("--proyecto", default="lean", help="lean o lean-zf")
+    ap.add_argument("--proyecto", default="lean", help="lean, lean-zf o lean-i3")
     a = ap.parse_args()
     global LEAN, PAQUETE
     LEAN = os.path.join(RAIZ, a.proyecto)
-    PAQUETE = {"lean": "Escalera", "lean-zf": "EscaleraZF"}[a.proyecto]
+    PAQUETE = {"lean": "Escalera", "lean-zf": "EscaleraZF", "lean-i3": "EscaleraI3"}[a.proyecto]
     out = verificar()
     with open(a.salida, "w", encoding="utf-8") as fh:
         json.dump(out, fh, ensure_ascii=False, indent=2)

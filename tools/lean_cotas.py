@@ -16,6 +16,8 @@ import escalera  # noqa: E402
 DESTINO = os.path.join(RAIZ, "lean", "Escalera", "Cotas.lean")
 DESTINO_ZF = os.path.join(RAIZ, "lean-zf", "EscaleraZF", "Cotas.lean")
 SISTEMAS_ZF = {"zf"}
+DESTINO_I3 = os.path.join(RAIZ, "lean-i3", "EscaleraI3", "Cotas.lean")
+SISTEMAS_I3 = {"zfc-i3"}
 
 
 def teorias_formalizadas():
@@ -71,6 +73,43 @@ def generar_zf():
     return "\n".join(partes)
 
 
+def literal_i3(m):
+    """Filas `4 * siguiente + 2 * escribe + derecha`, estados desde 0, parada = n."""
+    t = m["tabla"]
+    orden = orden_estados(m)
+    num = {q: i for i, q in enumerate(orden)}
+    n = len(orden)
+    lit = []
+    for q in orden:
+        for s in ("0", "1"):
+            e, mv, sig = t[(q, s)]
+            lit.append(4 * (n if sig == "H" else num[sig]) + 2 * int(e) + (1 if mv == "R" else 0))
+    return lit
+
+
+def generar_i3():
+    datos, errores = escalera.cargar_todo()
+    partes = ["-- Archivo generado por tools/lean_cotas.py a partir de data/cotas/. No lo edites a mano.",
+              "import EscaleraI3.Enunciado", "", "namespace EscaleraI3.Cotas", "open EscaleraI3", ""]
+    for cid, c in sorted(datos["cotas"].items()):
+        ruta = c.get("maquina")
+        if c.get("sistema") not in SISTEMAS_I3 or not ruta or not os.path.isfile(os.path.join(RAIZ, ruta)):
+            continue
+        m, e = escalera.leer_maquina(os.path.join(RAIZ, ruta))
+        if e or escalera.num_estados(m) > 511:
+            continue
+        lid = cid.replace("-", "_")
+        lit = literal_i3(m)
+        packed = sum(v << (11 * i) for i, v in enumerate(lit))
+        partes += [f"/-- `data/cotas/{cid}.json`: N_ZFC+I3 ≤ {c['estados']}. -/",
+                   f"def maquina_{lid} : Array Nat := #[{', '.join(map(str, lit))}]", "",
+                   f"def empaquetada_{lid} : Nat := {packed}", "",
+                   f"/-- Enunciado oficial de la cota `{cid}`. -/",
+                   f"def cota_{lid} : Prop := CotaI3 maquina_{lid} empaquetada_{lid} {escalera.num_estados(m)}", ""]
+    partes += ["end EscaleraI3.Cotas", ""]
+    return "\n".join(partes)
+
+
 def generar():
     datos, errores = escalera.cargar_todo()
     teorias = teorias_formalizadas()
@@ -93,7 +132,7 @@ def generar():
 
 
 def main():
-    for destino, texto in ((DESTINO, generar()), (DESTINO_ZF, generar_zf())):
+    for destino, texto in ((DESTINO, generar()), (DESTINO_ZF, generar_zf()), (DESTINO_I3, generar_i3())):
         if "--comprobar" in sys.argv:
             actual = open(destino, encoding="utf-8").read() if os.path.exists(destino) else ""
             if actual != texto:

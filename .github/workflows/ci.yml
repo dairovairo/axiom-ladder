@@ -105,8 +105,52 @@ jobs:
           path: lean-zf-resultados.json
           retention-days: 7
 
+  lean-i3:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    concurrency:
+      group: lean-i3-main
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: Instalar Lean (elan)
+        run: |
+          curl https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh -sSf | sh -s -- -y --default-toolchain none
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+      - name: Restaurar compilación anterior
+        uses: actions/cache/restore@v4
+        id: cache
+        with:
+          path: lean-i3/.lake
+          key: lean-i3-${{ hashFiles('lean-i3/lean-toolchain', 'lean-i3/lakefile.toml') }}-${{ github.sha }}
+          restore-keys: lean-i3-${{ hashFiles('lean-i3/lean-toolchain', 'lean-i3/lakefile.toml') }}-
+      - name: Dependencias
+        working-directory: lean-i3
+        run: |
+          lake update
+          lake exe cache get || echo "::warning::sin caché de Mathlib"
+      - name: Generar enunciados de las cotas
+        run: python3 tools/lean_cotas.py
+      - name: Compilar enunciado y biblioteca de I3-334
+        working-directory: lean-i3
+        run: lake build EscaleraI3 +I3_334.Solution +I3_334.Machine.Bindings
+      - name: Guardar compilación
+        if: always() && steps.cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: lean-i3/.lake
+          key: lean-i3-${{ hashFiles('lean-i3/lean-toolchain', 'lean-i3/lakefile.toml') }}-${{ github.sha }}
+      - name: Verificar pruebas
+        run: python3 tools/lean_verificar.py --proyecto lean-i3 --salida lean-i3-resultados.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: lean-i3-resultados
+          path: lean-i3-resultados.json
+          retention-days: 7
+
   validar:
-    needs: [lean, lean-zf]
+    needs: [lean, lean-zf, lean-i3]
     if: always()
     runs-on: ubuntu-latest
     steps:
@@ -125,6 +169,12 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: lean-zf-resultados
+          path: .
+      - name: Resultados de Lean (ZFC + I3)
+        if: github.event_name != 'pull_request' && needs.lean-i3.result == 'success'
+        uses: actions/download-artifact@v4
+        with:
+          name: lean-i3-resultados
           path: .
       - name: Validar datos y máquinas
         run: python tools/escalera.py validar

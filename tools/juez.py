@@ -16,7 +16,7 @@ cambios.txt es la salida de `git diff --name-status main...pr`.
 import argparse, importlib.util, json, os, re, shutil, sys, tempfile
 
 PERMITIDAS = ("data/sistemas/", "data/relaciones/", "data/retos/", "data/cotas/", "data/evidencias/", "maquinas/",
-              "lean/Escalera/Pruebas/", "lean-zf/EscaleraZF/Pruebas/")
+              "lean/Escalera/Pruebas/", "lean-zf/EscaleraZF/Pruebas/", "lean-i3/EscaleraI3/Pruebas/")
 
 
 def cargar_modulo(base):
@@ -99,7 +99,7 @@ def juzgar(base, pr, cambios, config):
             cerrar.append(f"`{ruta}`: lo publicado no se edita. Para añadir una fuente, una prueba o una "
                           "refutación, crea un archivo nuevo en `data/evidencias/`.")
         elif ruta.startswith("lean"):
-            if not re.match(r"^(lean/Escalera|lean-zf/EscaleraZF)/Pruebas/[a-z0-9_]+(__[0-9]+)?\.lean$", ruta):
+            if not re.match(r"^(lean/Escalera|lean-zf/EscaleraZF|lean-i3/EscaleraI3)/Pruebas/[a-z0-9_]+(__[0-9]+)?\.lean$", ruta):
                 cerrar.append(f"`{ruta}`: nombre de prueba no válido (usa `<id_de_la_relación>.lean` o `<id>__2.lean`).")
             else:
                 rutas.append((st[0], ruta))
@@ -121,13 +121,15 @@ def juzgar(base, pr, cambios, config):
 
     lv = None
     for _, ruta in rutas:
-        if ruta.startswith("lean-zf/"):
+        if ruta.startswith(("lean-zf/", "lean-i3/")):
+            es_zf = ruta.startswith("lean-zf/")
+            paq, sis_ok = ("EscaleraZF", "zf") if es_zf else ("EscaleraI3", "zfc-i3")
             nombre = os.path.basename(ruta)
             m_ = re.match(r"^cota_([a-z0-9_]+?)(__[0-9]+)?\.lean$", nombre)
             cid = m_.group(1).replace("_", "-") if m_ else None
             c = dp["cotas"].get(cid) if cid else None
-            if not c or c.get("sistema") != "zf" or not c.get("maquina"):
-                cerrar.append(f"`{ruta}`: en lean-zf solo hay pruebas de cotas de ZF con máquina en el repositorio (`cota_<id>.lean`).")
+            if not c or c.get("sistema") != sis_ok or not c.get("maquina"):
+                cerrar.append(f"`{ruta}`: aquí solo hay pruebas de cotas de {sis_ok} con máquina en el repositorio (`cota_<id>.lean`).")
                 continue
             if os.path.exists(os.path.join(base, ruta)):
                 cerrar.append(f"`{ruta}`: ya existe; añade otra con sufijo `__2`.")
@@ -140,10 +142,10 @@ def juzgar(base, pr, cambios, config):
                 texto = fh.read()
             problema = lv.revisar_texto(texto)
             mod = nombre[:-5]
-            if problema or f"namespace EscaleraZF.Pruebas.{mod}" not in texto:
-                cerrar.append(f"`{ruta}`: {problema or f'debe declarar `namespace EscaleraZF.Pruebas.{mod}`'}.")
+            if problema or f"namespace {paq}.Pruebas.{mod}" not in texto:
+                cerrar.append(f"`{ruta}`: {problema or f'debe declarar `namespace {paq}.Pruebas.{mod}`'}.")
                 continue
-            ok.append(f"`{ruta}`: prueba en Lean de la cota `{cid}` de ZF; la integración continua la verificará.")
+            ok.append(f"`{ruta}`: prueba en Lean de la cota `{cid}`; la integración continua la verificará.")
             continue
         if ruta.startswith("lean/"):
             if lv is None:

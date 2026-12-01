@@ -2,14 +2,14 @@
   "id": "zfc-i3-334",
   "sistema": "zfc-i3",
   "estados": 334,
-  "maquina": null,
-  "maquina_externa": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC",
+  "maquina": "maquinas/zfc-i3-334.csv",
+  "maquina_externa": "https://github.com/jamesyc/BusyBeaver/blob/88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc/I3-334/data/zfc-i3-native-334.tm",
   "certificado": {
     "tipo": "lean",
-    "enlace": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC"
+    "enlace": "https://github.com/jamesyc/BusyBeaver/tree/88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc/I3-334"
   },
   "autoria": "James Chang (con Codex)",
   "fecha": "2026-11-24",
   "estado": "importada",
-  "notas": "Fecha de registro."
+  "notas": "Prueba en Lean de su autor (licencia MIT): si ZFC + I3 es consistente, la máquina no para y la teoría no puede demostrarlo."
 }
