@@ -12,5 +12,6 @@
     "finita": true,
     "esquemas": 0,
     "axiomas": 8
-  }
+  },
+  "resumen": "La aritmética más básica: sumar y multiplicar números, sin poder razonar por inducción."
 }

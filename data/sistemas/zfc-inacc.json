@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": 2,
     "axiomas": null
-  }
+  },
+  "resumen": "ZFC más un cardinal inaccesible: un infinito tan grande que no se alcanza desde los infinitos más pequeños."
 }

@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": 2,
     "axiomas": null
-  }
+  },
+  "resumen": "ZFC más un cardinal medible. Ya implica que el universo de conjuntos no es el \"constructible\" de Gödel."
 }

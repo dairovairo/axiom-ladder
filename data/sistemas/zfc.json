@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": 2,
     "axiomas": null
-  }
+  },
+  "resumen": "ZF más el axioma de elección: la base habitual de casi toda la matemática actual."
 }

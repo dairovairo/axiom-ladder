@@ -12,5 +12,6 @@
     "finita": true,
     "esquemas": null,
     "axiomas": null
-  }
+  },
+  "resumen": "New Foundations de Quine: una teoría de conjuntos alternativa que refuta la elección. Su consistencia se verificó en Lean en 2024."
 }

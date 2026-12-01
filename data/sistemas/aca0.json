@@ -14,5 +14,6 @@
     "finita": true,
     "esquemas": null,
     "axiomas": null
-  }
+  },
+  "resumen": "Permite formar cualquier conjunto de números que se pueda describir hablando solo de números."
 }

@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": 2,
     "axiomas": null
-  }
+  },
+  "resumen": "ZFC más un cardinal supercompacto, uno de los grandes cardinales más usados en la práctica."
 }

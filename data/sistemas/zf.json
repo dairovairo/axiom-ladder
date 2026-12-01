@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": 2,
     "axiomas": null
-  }
+  },
+  "resumen": "Zermelo–Fraenkel: la teoría de conjuntos estándar, sin el axioma de elección."
 }

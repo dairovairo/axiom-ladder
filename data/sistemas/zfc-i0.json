@@ -14,5 +14,6 @@
     "finita": false,
     "esquemas": 2,
     "axiomas": null
-  }
+  },
+  "resumen": "ZFC más el axioma I0, de los axiomas más fuertes conocidos que no contradicen la elección."
 }

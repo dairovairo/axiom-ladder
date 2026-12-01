@@ -12,5 +12,6 @@
     "finita": true,
     "esquemas": null,
     "axiomas": null
-  }
+  },
+  "resumen": "Teoría de conjuntos y clases. Demuestra lo mismo que ZFC sobre conjuntos, pero con un número finito de axiomas."
 }

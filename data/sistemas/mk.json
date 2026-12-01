@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": null,
     "axiomas": null
-  }
+  },
+  "resumen": "Teoría de clases más fuerte que NBG: permite definir clases hablando de otras clases."
 }

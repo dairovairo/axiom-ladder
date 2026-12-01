@@ -14,5 +14,6 @@
     "finita": true,
     "esquemas": null,
     "axiomas": null
-  }
+  },
+  "resumen": "Matemática \"computable\": solo se pueden usar los conjuntos de números que un ordenador puede calcular."
 }

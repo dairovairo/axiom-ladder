@@ -14,5 +14,6 @@
     "finita": true,
     "esquemas": null,
     "axiomas": null
-  }
+  },
+  "resumen": "Permite construcciones paso a paso a lo largo de cualquier orden bien fundado. El límite de la matemática \"predicativa\"."
 }

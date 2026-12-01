@@ -14,5 +14,6 @@
     "finita": false,
     "esquemas": 2,
     "axiomas": null
-  }
+  },
+  "resumen": "ZFC más el axioma I3: el universo tiene una copia de sí mismo dentro (un embedding j: V_λ → V_λ). Casi en la cima de lo conocido."
 }

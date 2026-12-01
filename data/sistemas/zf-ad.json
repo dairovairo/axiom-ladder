@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": 2,
     "axiomas": null
-  }
+  },
+  "resumen": "ZF más el axioma de determinación: ciertos juegos infinitos siempre tienen estrategia ganadora. Contradice la elección."
 }

@@ -12,5 +12,6 @@
     "finita": true,
     "esquemas": 1,
     "axiomas": 8
-  }
+  },
+  "resumen": "Aritmética con inducción solo para propiedades sencillas (del tipo \"existe un número que…\")."
 }

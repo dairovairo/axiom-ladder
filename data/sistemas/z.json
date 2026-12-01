@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": 1,
     "axiomas": null
-  }
+  },
+  "resumen": "Teoría de conjuntos de Zermelo: ZF sin el axioma de reemplazo."
 }

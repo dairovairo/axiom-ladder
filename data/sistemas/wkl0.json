@@ -14,5 +14,6 @@
     "finita": true,
     "esquemas": null,
     "axiomas": null
-  }
+  },
+  "resumen": "RCA₀ más un principio de compacidad: todo árbol binario infinito tiene una rama infinita."
 }

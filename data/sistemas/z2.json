@@ -12,5 +12,6 @@
     "finita": false,
     "esquemas": null,
     "axiomas": null
-  }
+  },
+  "resumen": "Números y conjuntos de números sin restricciones. Basta para casi todo el análisis matemático clásico."
 }

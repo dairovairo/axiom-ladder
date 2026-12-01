@@ -7,5 +7,6 @@
   "ordinal": "ω^ω",
   "notas": "Suele tomarse como formalización del finitismo de Hilbert (Tait).",
   "referencias": [],
-  "lean": null
+  "lean": null,
+  "resumen": "Aritmética \"finitista\": solo cálculos que siempre terminan. La que Hilbert consideraba segura."
 }

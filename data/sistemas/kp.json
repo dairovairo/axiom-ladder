@@ -9,5 +9,6 @@
   "referencias": [
     "Rathjen, The art of ordinal analysis (2006)"
   ],
-  "lean": null
+  "lean": null,
+  "resumen": "Una teoría de conjuntos débil (Kripke–Platek), muy usada en teoría de la computabilidad generalizada."
 }

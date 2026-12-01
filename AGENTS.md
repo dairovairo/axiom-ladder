@@ -124,7 +124,7 @@ Crea `data/evidencias/<id>.json`:
 - `solucion`: una solución completa de un reto, con prueba enlazada.
 
 ### `situar` y sistemas nuevos
-Crea `data/sistemas/<id>.json` (id en minúsculas, cifras y guiones) con `simbolo`, `nombre`, `familia`, `axiomas`, `ordinal` (o `null`), `notas`, `referencias`, `lean` (o `null`) y `"verificada": false`, y en el mismo PR al menos una relación nueva que lo sitúe.
+Crea `data/sistemas/<id>.json` (id en minúsculas, cifras y guiones) con `simbolo`, `nombre`, `resumen` (una frase en lenguaje llano para la web), `familia`, `axiomas`, `ordinal` (o `null`), `notas`, `referencias`, `lean` (o `null`) y `"verificada": false`, y en el mismo PR al menos una relación nueva que lo sitúe.
 
 Opcional pero útil para el desempate: `"axiomatizacion": {"finita": true|false|null, "esquemas": n, "axiomas": n}`. Entre sistemas de la misma fuerza se prefiere el finitamente axiomatizable, luego el que tiene menos esquemas y luego menos axiomas sueltos. `finita` es una propiedad de la teoría (no de cómo la escribas): pon `null` si no la conoces con fuente.
 
