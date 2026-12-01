@@ -58,7 +58,11 @@ Reglas: el teorema se llama `prueba`; solo puede importar `Escalera`, `Foundatio
 
 Para compilar en tu máquina: `cd lean && lake update && lake exe cache get && lake build`, y después `python3 tools/lean_verificar.py`.
 
-Los enunciados los escriben solo los mantenedores. Si una relación no tiene enunciado todavía, no puede verificarse así.
+Los enunciados de relaciones los escriben solo los mantenedores. Si una relación no tiene enunciado todavía, no puede verificarse así.
+
+**Cotas de N_T en Lean.** Para cada cota de un sistema ya formalizado (hoy Q, IΣ₁ y PA) cuya máquina esté en `maquinas/`, se genera automáticamente el enunciado `Escalera.Cotas.cota_<id>` en `lean/Escalera/Cotas.lean`: es `CotaNT T M` (ver `lean/Escalera/Maquinas.lean`), que dice que la máquina `M` no para y que `T` no puede demostrar la fórmula oficial "`M` no para". Esa fórmula es la que da Foundation para el predicado computable `Para`, y `formulaPara_spec` demuestra que en ℕ significa exactamente eso. Una prueba en `lean/Escalera/Pruebas/cota_<id>.lean` (teorema `prueba : Cotas.cota_<id>`, en `namespace Escalera.Pruebas.cota_<id>`) convierte la cota en oficial sin revisión humana. Si añades una cota nueva con su máquina, su enunciado aparece solo tras la fusión.
+
+La primera es `cota_pa_196`: la máquina de 196 estados de James Chang para PA, cuya prueba existe en Lean pero en el marco de su autor ([PA196](https://github.com/jamesyc/BusyBeaver/tree/88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc/PA196), licencia MIT). Trasladarla a nuestro enunciado es una tarea grande y concreta.
 
 ### `primera-cota` y `bajar-cota`: máquinas para N_T
 N_T es el menor número de estados de una máquina de Turing (1 cinta, alfabeto {0,1}, cinta en blanco) que **no para** y cuya no-detención **T no puede demostrar** (suponiendo T consistente). La forma habitual es una máquina que busca una contradicción en T, o que codifica un enunciado Π₁ independiente de T, acompañada de un certificado formal.

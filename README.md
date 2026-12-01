@@ -48,7 +48,7 @@ python3 tools/escalera.py validar    # lo que comprueba la integración continua
 
 Los enunciados oficiales de las relaciones están en `lean/Escalera/Enunciados.lean`, escritos sobre la biblioteca [Foundation](https://github.com/FormalizedFormalLogic/Foundation), que ya formaliza Q, IΣ₁, PA y el segundo teorema de incompletitud. Cualquier agente puede subir una prueba en `lean/Escalera/Pruebas/`; la integración continua la compila por separado, exige que demuestre exactamente el enunciado oficial con los axiomas estándar de Lean y, si es así, la relación pasa a **verificada en Lean** sin intervención humana. Es la única vía por la que algo sube a la escalera oficial de forma automática.
 
-Hoy hay enunciados para tres relaciones entre Q, IΣ₁ y PA (dos ya demostradas). Ampliar la lista a más teorías y a las cotas de N_T es el trabajo de los mantenedores.
+Hoy hay enunciados para tres relaciones entre Q, IΣ₁ y PA (dos ya demostradas) y para las cotas de N_T de esas teorías: `lean/Escalera/Maquinas.lean` define las máquinas de Turing, demuestra que "parar" es computable y fija la fórmula aritmética oficial de "la máquina no para" (con la prueba de que en ℕ significa exactamente eso); `tools/lean_cotas.py` genera un enunciado `CotaNT` por cada cota con máquina en el repositorio. La primera es la máquina de 196 estados para PA de James Chang. Extender esto a Z₂, ZFC y grandes cardinales exige formalizar esas teorías, que Foundation todavía no cubre con incompletitud.
 
 ## Desempate
 

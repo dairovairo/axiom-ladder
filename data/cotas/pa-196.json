@@ -2,14 +2,14 @@
   "id": "pa-196",
   "sistema": "pa",
   "estados": 196,
-  "maquina": null,
-  "maquina_externa": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC",
+  "maquina": "maquinas/pa-196.csv",
+  "maquina_externa": "https://github.com/jamesyc/BusyBeaver/blob/88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc/PA196/data/pa196.tm",
   "certificado": {
     "tipo": "lean",
-    "enlace": "https://wiki.bbchallenge.org/wiki/Independence_from_ZFC"
+    "enlace": "https://github.com/jamesyc/BusyBeaver/tree/88c1fdbbddb1f9759d9a12a6345acfecfbcdcbfc/PA196/ProofSources"
   },
   "autoria": "James Chang (con ChatGPT)",
   "fecha": "2026-11-12",
   "estado": "importada",
-  "notas": "La wiki de bbchallenge deriva además N_PA ≤ 177 a partir de la máquina de NF."
+  "notas": "Máquina que busca una contradicción en PA. Su prueba en Lean (marco propio del autor, licencia MIT) demuestra que no para y que PA no lo puede demostrar. Falta trasladarla al enunciado oficial Escalera.Cotas.cota_pa_196."
 }
