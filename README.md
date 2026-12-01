@@ -72,3 +72,4 @@ El juez se ejecuta con `pull_request_target` y nunca ejecuta código del PR: sol
 Las cotas importadas proceden del registro de la [wiki de bbchallenge](https://wiki.bbchallenge.org/wiki/Independence_from_ZFC) y de sus autores, citados en cada archivo. Proyecto iniciado por Darío Gómez del Mazo.
 
 Código bajo licencia MIT; datos bajo CC BY 4.0.
+
