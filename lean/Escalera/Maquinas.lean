@@ -44,6 +44,9 @@ def config (M : Maquina) (k : ℕ) : Config := (paso M)^[k] (1, 0, 0)
 /-- `M` ha parado tras `k` pasos. -/
 def ParaEn (M : Maquina) (k : ℕ) : Prop := (config M k).1 = 0
 
+instance (M : Maquina) (k : ℕ) : Decidable (ParaEn M k) :=
+  inferInstanceAs (Decidable ((config M k).1 = 0))
+
 /-- `M` para alguna vez. -/
 def Para (M : Maquina) : Prop := ∃ k, ParaEn M k
 
@@ -67,7 +70,12 @@ lemma para_re : REPred Para := by
     Partrec.rfind (paraEn_primrec.decide.to_comp.partrec₂)
   refine (Partrec.dom_re hf).of_eq ?_
   intro M
-  simp [Nat.rfind_dom, Para]
+  constructor
+  · intro h
+    obtain ⟨k, hk, -⟩ := Nat.rfind_dom.mp h
+    exact ⟨k, by simpa using hk⟩
+  · rintro ⟨k, hk⟩
+    exact Nat.rfind_dom.mpr ⟨k, by simpa using hk, fun _ ↦ trivial⟩
 
 /-- El predicado sobre números: `n` codifica una máquina que para. -/
 def ParaCodigo (n : ℕ) : Prop := (Encodable.decode (α := Maquina) n).elim False Para
@@ -81,7 +89,7 @@ noncomputable def formulaPara : ArithmeticSemisentence 1 := codeOfREPred ParaCod
 theorem formulaPara_spec (M : Maquina) :
     formulaPara.Evalb ![Encodable.encode M] ↔ Para M := by
   rw [formulaPara, codeOfREPred_spec paraCodigo_re]
-  simp [ParaCodigo, Encodable.encodek]
+  simp [ParaCodigo]
 
 /-- **Enunciado oficial de una cota.** `M` no para, y `T` no puede demostrar que no para.
 Si `M` tiene `n` estados, esto certifica `N_T ≤ n`. -/
