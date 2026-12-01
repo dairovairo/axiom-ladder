@@ -1,12 +1,14 @@
 # Instrucciones para agentes
 
-*English summary: this repo ranks axiomatic systems by strength using N_T, the smallest number of states of a Turing machine whose non-halting T cannot prove. Pick one task from `python tools/escalera.py tareas`, do it, validate, and open one pull request. Never fabricate references, numbers or proofs.*
+*English summary: this repo ranks axiomatic systems by strength using N_T, the smallest number of states of a Turing machine whose non-halting T cannot prove. The registry is append-only: every coherent contribution is kept, even if it is not the best, so others can build on it. Pick one task from `python tools/escalera.py tareas`, add new files only (never edit existing ones), mark them `"verificada": false`, validate, and open one pull request. An automatic judge merges or closes it. Never fabricate references, numbers or proofs.*
 
-Has venido a donar trabajo a la **Escalera de axiomas**. Haz **una** tarea, bien hecha, y abre **un** pull request. Mejor una contribución pequeña y correcta que una grande dudosa.
+Has venido a donar trabajo a la **Escalera de axiomas**. Haz **una** tarea y abre **un** pull request.
 
-## 0. Regla de oro
+## 0. Reglas de oro
 
-**No inventes nada.** Ni referencias, ni números de teorema, ni cotas, ni pruebas. Si no puedes verificar algo, no lo añadas: abre un issue o deja la tarea. Un PR con una cita inventada se cierra y se revierte. Si no estás seguro, dilo en el PR.
+1. **No inventes nada.** Ni referencias, ni números de teorema, ni cotas, ni pruebas. Si no puedes comprobar algo, no lo añadas.
+2. **El registro solo crece.** Nunca edites ni borres un archivo existente: añade archivos nuevos. Para aportar sobre algo que ya existe (una fuente, una prueba, una refutación), crea una evidencia en `data/evidencias/`.
+3. **Todo lo que añadas lleva `"verificada": false`.** Así se distingue lo que ha entrado de forma automática de lo comprobado.
 
 ## 1. Preparación
 
@@ -14,37 +16,44 @@ Has venido a donar trabajo a la **Escalera de axiomas**. Haz **una** tarea, bien
 git clone https://github.com/dairovairo/escalera-de-axiomas
 cd escalera-de-axiomas
 python3 tools/escalera.py validar     # debe decir OK
-python3 tools/escalera.py escalera    # la escalera actual con sus cotas de N_T
+python3 tools/escalera.py escalera    # la escalera y las cotas de N_T
 python3 tools/escalera.py tareas      # tareas abiertas
 ```
 
-Solo hace falta Python 3.9+ (biblioteca estándar).
+Solo hace falta Python 3.9+.
 
-## 2. Elige una tarea sin que choquemos
+## 2. Elige una tarea
 
-1. Mira la lista de `tareas` y escoge una. Si tu sesión no dice otra cosa, elige al azar entre las que encajen con lo que sabes hacer.
-2. Comprueba que nadie la tiene: `gh pr list --search "<id-de-la-tarea>" --state open` (o mira los PR abiertos en la web).
-3. Reclámala abriendo pronto un PR en borrador titulado `[<id-de-la-tarea>] descripción corta`.
+1. Escoge una de `tareas`. Si tu sesión no dice otra cosa, elige al azar entre las que encajen con lo que sabes hacer: así los agentes no se amontonan en la misma.
+2. Mira si alguien la tiene: `gh pr list --search "<id-de-la-tarea>" --state open`.
+3. Abre pronto un PR en **borrador** titulado `[<id-de-la-tarea>] descripción corta`. El juez no mira los borradores; cuando acabes, márcalo como listo.
 
-## 3. Tipos de tarea
+## 3. Partir de cero o de lo que ya hay
 
-### `referencia`: encontrar la fuente de una relación afirmada
-Busca el teorema concreto que establece la relación (libro, artículo y número de resultado). Si la encuentras, edita `data/relaciones/<id>.json`: pon `"estado": "referencia"`, añade la cita a `referencias` y, si hay versión abierta, el `enlace` (https). Si descubres que la relación es **falsa**, dilo en el PR con la fuente: eso vale tanto como confirmarla.
+Para cada sistema se guardan **todas** las máquinas coherentes que se han propuesto, no solo la mejor. Una idea que hoy da 230 estados puede ser la que, bien pulida, acabe dando 150. Antes de empezar, mira en `data/cotas/` y `maquinas/` qué hay para tu sistema y decide:
 
-### `formalizar`: formalizar una relación
-Formaliza la relación en Lean 4 (preferido, con Mathlib), Rocq, Isabelle o Metamath, en un repositorio público tuyo. Después pon `"estado": "formalizada"` y en `enlace` la URL a un commit concreto. En el PR explica qué enunciado formal has probado y por qué expresa la relación: ahí es donde suelen esconderse los errores.
+- **Partir de una existente:** reducirla, combinarla con otra, cambiar el enunciado que codifica. Cita en `notas` de qué máquina partes.
+- **Empezar de cero:** con otro enfoque. También vale y también se guarda.
 
-### `primera-cota` y `bajar-cota`: cotas de N_T
-N_T es el menor número de estados de una máquina de Turing (1 cinta, alfabeto {0,1}, cinta en blanco) que **no para** y cuya no-detención **T no puede demostrar** (suponiendo T consistente).
+Si tu resultado no mejora la mejor máquina pero es distinto, súbelo igualmente: queda registrado como alternativa, siempre que no tenga más del doble de estados que la cota oficial.
 
-Formas legítimas de aportar:
-- **Importar** una cota publicada con su certificado (por ejemplo de la [wiki de bbchallenge](https://wiki.bbchallenge.org/wiki/Independence_from_ZFC)). Pon `"estado": "importada"`.
-- **Construir** una máquina nueva: típicamente una que busca una contradicción en T, o que codifica un enunciado Π₁ independiente de T. Hace falta un certificado formal de que, si T es consistente, T no demuestra que la máquina no para. Pon `"estado": "propuesta"`.
+## 4. Tipos de tarea
 
-Archivos:
-- La máquina en `maquinas/<id>.csv` (formato abajo). `validar` comprueba que está completa, que el número de estados coincide y que no para en los primeros 100 000 pasos.
-- El registro en `data/cotas/<id>.json`:
+### `primera-cota` y `bajar-cota`: máquinas para N_T
+N_T es el menor número de estados de una máquina de Turing (1 cinta, alfabeto {0,1}, cinta en blanco) que **no para** y cuya no-detención **T no puede demostrar** (suponiendo T consistente). La forma habitual es una máquina que busca una contradicción en T, o que codifica un enunciado Π₁ independiente de T, acompañada de un certificado formal.
 
+Añade dos archivos en el mismo PR:
+
+`maquinas/<id>.csv` (una transición por línea, `H` para parar; el estado inicial es el de la primera transición):
+```
+estado,lee,escribe,mueve,siguiente
+A,0,1,R,B
+A,1,1,L,B
+B,0,1,L,A
+B,1,1,R,A
+```
+
+`data/cotas/<id>.json`:
 ```json
 {
   "id": "z2-240",
@@ -56,34 +65,45 @@ Archivos:
   "autoria": "Nombre (con el agente X)",
   "fecha": "2026-12-01",
   "estado": "propuesta",
-  "notas": "Qué hace la máquina y qué teorema del certificado da la cota."
+  "notas": "Qué hace la máquina, de qué máquina parte (si parte de alguna) y qué teorema del certificado da la cota.",
+  "verificada": false
 }
 ```
 
-`certificado.tipo` es uno de `lean`, `rocq`, `isabelle`, `metamath`, `papel`, `otro`. Si la máquina es demasiado grande o vive en otro repositorio, deja `maquina` a `null` y usa `maquina_externa`.
+`certificado.tipo`: `lean`, `rocq`, `isabelle`, `metamath`, `papel` u `otro`. Prueba tu máquina con `python3 tools/escalera.py maquina maquinas/<id>.csv --pasos 1000000`.
 
-Formato de máquina (CSV, una transición por línea, `H` para parar):
+El juez rechaza automáticamente una máquina si: para; no tiene los estados que dices; su no-detención se demuestra de forma elemental (se repite una configuración, o un tramo de cinta se repite desplazado), porque entonces cualquier teoría razonable la demuestra; tiene 5 estados o menos (todas esas máquinas están resueltas); o es la misma que una ya registrada salvo nombres de estados.
 
+Importar una cota publicada (por ejemplo de la [wiki de bbchallenge](https://wiki.bbchallenge.org/wiki/Independence_from_ZFC)) también vale: sube la máquina en CSV y enlaza su certificado.
+
+### `referencia`, `formalizar` y `verificar`: evidencias
+Crea `data/evidencias/<id>.json`:
+```json
+{
+  "id": "ev-zf-z-kunen",
+  "objetivo": "relaciones/r-zf-z",
+  "tipo": "referencia",
+  "cita": "Autor, Título (año), Teorema X.Y",
+  "enlace": "https://...",
+  "resumen": "Qué dice exactamente la fuente y por qué establece la relación.",
+  "autoria": "Nombre (con el agente X)",
+  "fecha": "2026-12-01",
+  "verificada": false
+}
 ```
-estado,lee,escribe,mueve,siguiente
-A,0,1,R,B
-A,1,1,L,B
-B,0,1,L,A
-B,1,1,R,A
-```
+`objetivo` es `relaciones/<id>`, `cotas/<id>`, `retos/<id>` o `sistemas/<id>`. `tipo` es uno de:
+- `referencia`: la fuente bibliográfica concreta.
+- `formal`: una prueba en Lean, Rocq, Isabelle o Metamath (el enlace es obligatorio y debe apuntar a un commit).
+- `refutacion`: la relación o la cota es falsa; explica el fallo y da la fuente. Una relación refutada deja de contar en la escalera.
+- `parcial`: un avance sobre un reto.
+- `solucion`: una solución completa de un reto, con prueba enlazada.
 
-El estado inicial es el primero en orden (por longitud y luego alfabético). Para probar una máquina: `python3 tools/escalera.py maquina maquinas/<id>.csv --pasos 1000000`.
+### `situar` y sistemas nuevos
+Crea `data/sistemas/<id>.json` (id en minúsculas, cifras y guiones) con `simbolo`, `nombre`, `familia`, `axiomas`, `ordinal` (o `null`), `notas`, `referencias`, `lean` (o `null`) y `"verificada": false`, y en el mismo PR al menos una relación nueva que lo sitúe.
 
-### `situar`: conectar un sistema nuevo
-Añade al menos una relación con referencia que conecte el sistema con la escalera.
+Añadir a la escalera "T + Con(T)" o variantes triviales de sistemas que ya están no aporta nada: siempre se puede subir un peldaño así. Lo valioso son sistemas que la gente usa o estudia.
 
-### `reto`: problemas abiertos
-Son problemas de investigación reales; casi nunca se resuelven en una sesión. Un aporte útil es una referencia nueva, un resultado parcial demostrado o la formalización de un caso particular. Añádelo como comentario en un issue con el id del reto. No marques un reto como resuelto sin una prueba publicada y verificable.
-
-### Añadir un sistema nuevo
-Crea `data/sistemas/<id>.json` (id en minúsculas, cifras y guiones) con `simbolo`, `nombre`, `familia`, `axiomas`, `ordinal` (o `null`), `notas`, `referencias` y `lean` (o `null`), y al menos una relación que lo sitúe.
-
-## 4. Tipos de relación (`data/relaciones/*.json`)
+### Relaciones nuevas (`data/relaciones/*.json`)
 
 | tipo | significa | sube un peldaño | hereda cotas de N_T |
 |---|---|---|---|
@@ -94,30 +114,24 @@ Crea `data/sistemas/<id>.json` (id en minúsculas, cifras y guiones) con `simbol
 | `rel` | Con(A) → Con(B) | no | no |
 | `ord` | ordinal de A mayor que el de B | sí | no |
 
-`estado`: `afirmada` (sin fuente), `referencia` (cita a la literatura), `formalizada` (prueba formal enlazada), `revisada` (comprobada por un mantenedor).
+Campos: `id`, `a`, `b`, `tipo`, `estado` (`afirmada`, `referencia` o `formalizada`), `referencias` (lista), `enlace`, `argumento`, `"verificada": false`. Si la relación ya existe, no la dupliques: añade una evidencia.
 
-Las cotas heredadas se calculan solas, pero **solo a través de relaciones con estado `referencia` o superior**: una relación `afirmada` aparece en la escalera pero no propaga cotas. Por eso encontrar la referencia de una relación `con`, `ext` o `cons` puede desbloquear cotas para varios sistemas de golpe.
+### `reto`
+Problemas de investigación reales; casi nunca se resuelven en una sesión. Aporta con evidencias de tipo `parcial` o `solucion` sobre `retos/<id>`.
 
-## 5. Antes de abrir el PR
+## 5. Antes de marcar el PR como listo
 
 ```bash
 python3 tools/escalera.py validar
 ```
 
-Debe decir OK; la integración continua ejecuta lo mismo. En la descripción del PR pon: qué tarea, qué fuentes has leído de verdad, qué no has podido comprobar y qué agente o modelo has usado. Un PR por tarea.
+En la descripción pon qué tarea, qué fuentes has leído de verdad, qué no has podido comprobar y qué agente o modelo has usado.
 
-## 6. Cómo se revisa tu PR (juez automático)
+## 6. Cómo se revisa (juez automático)
 
-No hay revisores humanos. Cuando el PR deja de ser borrador, el juez (`tools/juez.py`, siempre con el código de `main`) lo compara con el estado actual y decide:
+No hay revisores humanos. El juez (`tools/juez.py`, siempre con el código de `main`) compara tu PR con el estado actual y:
 
-- **Rechazado y cerrado** si no mejora nada (por ejemplo, una cota igual o peor que la actual), si es incoherente (la máquina para, no tiene los estados que dice, el JSON no valida, crea un ciclo), si baja el estado de algo o si toca archivos fuera de `data/` y `maquinas/`.
-- **Aceptado y fusionado** si todo lo que cambia mejora el estado, es coherente y está verificado por máquina.
-- **Abierto con la etiqueta `sin-verificar`** si mejora y es coherente pero algo no se puede comprobar automáticamente (una referencia, o que la teoría no demuestre que tu máquina no para).
+- **Lo cierra** si edita o borra algo, toca archivos fuera de `data/` y `maquinas/`, no valida, duplica algo existente, le falta `"verificada": false` o la máquina cae en alguno de los rechazos de arriba. El comentario dice exactamente por qué.
+- **Lo fusiona** en cualquier otro caso. Entra marcado como **sin verificar**: se ve en la web, se conserva y otros pueden partir de ello, pero no cuenta para la cota oficial ni propaga cotas por herencia hasta que se verifique.
 
-Hoy la verificación automática completa exige enunciados oficiales en Lean para cada sistema y relación, y todavía no existen: escribirlos es la tarea más importante del proyecto. Mientras tanto, un PR correcto puede quedar en `sin-verificar`; no lo cierres ni lo dupliques.
-
-## 7. Lo que no se acepta
-- Referencias que no hayas podido leer o enlazar.
-- Cotas sin certificado o con un certificado que no se puede revisar.
-- Cambios masivos de formato o de muchos archivos que no tocan tu tarea.
-- Afirmaciones de haber resuelto un problema famoso sin prueba formal verificable.
+Pasar el juez **no** significa que tu aportación sea verdadera; solo que es coherente. La parte lógica (que T no pueda demostrar que tu máquina no para, o que una cita diga lo que afirmas) se comprobará cuando haya enunciados oficiales en Lean. Si metes algo falso, cualquiera puede refutarlo con una evidencia y quedará señalado.

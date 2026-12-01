@@ -63,6 +63,8 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset
 .pill{font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;border:1px solid var(--line);white-space:nowrap;color:var(--ink)}
 .pill.formalizada,.pill.revisada,.pill.resuelto{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pill.referencia,.pill.bajar-cota,.pill.primera-cota{background:var(--accsoft);border-color:var(--acc)}
+.pill.sinver{border-style:dashed;color:var(--mute)}
+.refutada{text-decoration:line-through;opacity:.6}
 .f{font:500 15px Geist Mono,monospace;overflow-wrap:anywhere}
 .scroll{overflow-x:auto}
 table{border-collapse:collapse;width:100%;font-size:15px}
@@ -126,6 +128,8 @@ const url=u=>/^https:\/\/\S+$/.test(u||'')?u:'';
 const REPO='https://github.com/dairovairo/escalera-de-axiomas/blob/main/';
 let D=null,sel=null,fT='';
 const byId=id=>D.sistemas.find(s=>s.id===id)||{simbolo:id};
+const SV='<span class="pill sinver">sin verificar</span>';
+const sinv=x=>x&&x.verificada===false;
 function chip(id,flo){const s=byId(id),c=s.cota;
   return `<button class="chip${sel===id?' on':''}${flo?' float':''}" data-id="${esc(id)}">${esc(s.simbolo)}${c?`<small class="${c.heredada_por?'':'own'}">N ≤ ${c.estados}</small>`:''}</button>`}
 const grp=(g,f)=>g.length>1?`<span class="eq">${g.map(i=>chip(i,f)).join('<i>≡</i>')}</span>`:chip(g[0],f);
@@ -139,11 +143,14 @@ function refs(x){return [...(x.referencias||[]).map(esc),url(x.enlace)?`<a href=
 function detail(){
   const s=D.sistemas.find(x=>x.id===sel);if(!s){$('#detail').innerHTML='';return}
   const rs=D.relaciones.filter(r=>r.a===s.id||r.b===s.id),c=s.cota;
+  const cs=D.cotas.filter(x=>x.sistema===s.id);
   $('#detail').innerHTML=`<h3>${esc(s.simbolo)}</h3><p style="margin:2px 0 0">${esc(s.nombre)}</p>
   <dl><dt>Axiomas</dt><dd>${esc(s.axiomas)}</dd><dt>Ordinal</dt><dd>${esc(s.ordinal||'—')}</dd>
   <dt>N_T</dt><dd>${c?`≤ ${c.estados}${c.heredada_por?` (heredada vía ${esc(c.heredada_por)})`:''}`:'sin cota'}</dd>${s.notas?`<dt>Notas</dt><dd>${esc(s.notas)}</dd>`:''}</dl>
-  ${rs.map(r=>`<div class="meta" style="margin:6px 0"><span class="f">${esc(r.formula)}</span><span class="pill ${esc(r.estado)}">${esc(r.estado)}</span></div>`).join('')}
-  <div class="row" style="margin-top:10px"><a class="btn ghost" style="color:var(--ink)" href="${REPO}data/sistemas/${encodeURIComponent(s.id)}.json">Editar en GitHub</a></div>`;
+  ${cs.length?`<p class="sub">Máquinas registradas (${cs.length})</p>`+cs.map(x=>`<div class="meta" style="margin:4px 0"><span class="f">${x.estados} estados</span><span>${esc(x.autoria)}</span>${sinv(x)?SV:`<span class="pill">${esc(x.estado)}</span>`}</div>`).join(''):''}
+  <p class="sub">Relaciones (${rs.length})</p>
+  ${rs.map(r=>`<div class="meta" style="margin:6px 0"><span class="f${r.refutada?' refutada':''}">${esc(r.formula)}</span><span class="pill ${esc(r.estado_efectivo)}">${esc(r.estado_efectivo)}</span>${sinv(r)?SV:''}</div>`).join('')}
+  <div class="row" style="margin-top:10px"><a class="btn ghost" style="color:var(--ink)" href="${REPO}data/sistemas/${encodeURIComponent(s.id)}.json">Ver en GitHub</a></div>`;
 }
 const TT={'bajar-cota':'Bajar cota','primera-cota':'Primera cota',referencia:'Referencia',formalizar:'Formalizar',reto:'Reto',situar:'Situar'};
 function tareas(){
@@ -155,9 +162,10 @@ function render(){
   $('#nS').textContent=D.sistemas.length;$('#nC').textContent=D.cotas.length;$('#nT').textContent=D.tareas.length;
   const z=D.sistemas.find(s=>s.id==='zfc');$('#nZ').textContent=z&&z.cota?z.cota.estados:'–';
   ladder();detail();tareas();
-  $('#cotas').innerHTML=D.cotas.map(c=>`<tr><td>${esc(byId(c.sistema).simbolo)}</td><td class="n">${c.estados}</td><td>${url(c.certificado&&c.certificado.enlace)?`<a href="${esc(url(c.certificado.enlace))}">${esc(c.certificado.tipo)}</a>`:esc(c.certificado&&c.certificado.tipo)} <span class="pill">${esc(c.estado)}</span></td><td>${esc(c.autoria)}</td><td style="white-space:nowrap">${esc(c.fecha)}</td></tr>`).join('');
-  $('#relaciones').innerHTML=D.relaciones.map(r=>`<article class="card"><div class="meta"><span class="pill ${esc(r.estado)}">${esc(r.estado)}</span></div><div class="f" style="margin:4px 0">${esc(r.formula)}</div>${r.argumento?`<p>${esc(r.argumento)}</p>`:''}<div class="meta">${refs(r)}</div></article>`).join('');
-  $('#retos').innerHTML=D.retos.map(c=>`<article class="card"><div class="meta"><span class="pill ${esc(c.estado)}">${esc(c.estado)}</span>${(c.etiquetas||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div><h3>${esc(c.titulo)}</h3><p>${esc(c.enunciado)}</p><div class="meta">${refs(c)}</div></article>`).join('');
+  $('#cotas').innerHTML=D.cotas.map(c=>`<tr><td>${esc(byId(c.sistema).simbolo)}</td><td class="n">${c.estados}</td><td>${sinv(c)?SV+' ':''}${url(c.certificado&&c.certificado.enlace)?`<a href="${esc(url(c.certificado.enlace))}">${esc(c.certificado.tipo)}</a>`:esc(c.certificado&&c.certificado.tipo)} <span class="pill">${esc(c.estado)}</span></td><td>${esc(c.autoria)}</td><td style="white-space:nowrap">${esc(c.fecha)}</td></tr>`).join('');
+  const evs=o=>D.evidencias.filter(e=>e.objetivo===o);
+  $('#relaciones').innerHTML=D.relaciones.map(r=>`<article class="card"><div class="meta"><span class="pill ${esc(r.estado_efectivo)}">${esc(r.estado_efectivo)}</span>${sinv(r)?SV:''}${r.refutada?'<span class="pill">refutada</span>':''}</div><div class="f${r.refutada?' refutada':''}" style="margin:4px 0">${esc(r.formula)}</div>${r.argumento?`<p>${esc(r.argumento)}</p>`:''}<div class="meta">${refs(r)}</div>${evs('relaciones/'+r.id).map(e=>`<div class="meta" style="margin-top:6px"><span class="pill">${esc(e.tipo)}</span>${sinv(e)?SV:''}<span>${esc(e.cita||'')}</span>${url(e.enlace)?`<a href="${esc(url(e.enlace))}">enlace</a>`:''}</div><p>${esc(e.resumen)}</p>`).join('')}</article>`).join('');
+  $('#retos').innerHTML=D.retos.map(c=>`<article class="card"><div class="meta"><span class="pill ${esc(c.estado)}">${esc(c.estado)}</span>${(c.etiquetas||[]).map(t=>`<span>${esc(t)}</span>`).join('')}</div><h3>${esc(c.titulo)}</h3><p>${esc(c.enunciado)}</p><div class="meta">${refs(c)}</div>${evs('retos/'+c.id).map(e=>`<div class="meta" style="margin-top:6px"><span class="pill">${esc(e.tipo)}</span>${sinv(e)?SV:''}${url(e.enlace)?`<a href="${esc(url(e.enlace))}">enlace</a>`:''}</div><p>${esc(e.resumen)}</p>`).join('')}</article>`).join('');
 }
 function tab(t){if(!['tareas','cotas','relaciones','retos','actividad'].includes(t))t='tareas';
   document.querySelectorAll('.tabs a').forEach(a=>a.classList.toggle('on',a.dataset.t===t));

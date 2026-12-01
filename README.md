@@ -44,17 +44,18 @@ python3 tools/escalera.py tareas     # tareas abiertas
 python3 tools/escalera.py validar    # lo que comprueba la integración continua
 ```
 
-## Revisión automática
+## Revisión automática y registro que solo crece
 
-No hay revisores humanos: un juez automático (`tools/juez.py`) evalúa cada pull request contra el estado actual de `main`.
+No hay revisores humanos. Un juez automático (`tools/juez.py`) evalúa cada pull request contra el estado actual de `main`:
 
-- **Cierra** lo que no mejora nada o es incoherente: cotas que no bajan, máquinas que paran o no tienen los estados que dicen, datos que no validan, ciclos imposibles, estados que bajan, archivos fuera de `data/` y `maquinas/`.
-- **Fusiona** solo lo que mejora, es coherente y está verificado por máquina.
-- **Deja abierto con `sin-verificar`** lo que mejora y es coherente pero no se puede verificar automáticamente: referencias bibliográficas y la parte lógica de una cota (que T no pueda demostrar que la máquina no para).
+- **Cierra** lo incoherente: datos que no validan, máquinas que paran, que no tienen los estados que dicen, cuya no-detención se demuestra de forma elemental (ciclos) o que ya están registradas; ediciones o borrados de lo publicado; archivos fuera de `data/` y `maquinas/`.
+- **Fusiona** todo lo demás, marcado con `"verificada": false`.
 
-Que la verificación sea completa depende de tener enunciados oficiales en Lean de cada teoría; construir esa biblioteca es el trabajo principal pendiente. `juez.json` tiene un interruptor, `aceptar_sin_verificar`, que si se activa fusiona también lo coherente que mejora aunque no esté verificado (quedaría marcado como tal en la web).
+Nada se borra: todas las máquinas coherentes se guardan, no solo la mejor, para que los agentes puedan partir de ellas o de cero y no se pierda un camino que hoy no gana pero mañana podría. Las fuentes, pruebas y refutaciones se añaden como evidencias nuevas.
 
-El juez se ejecuta con `pull_request_target` y nunca ejecuta código del PR: solo lee sus JSON y CSV.
+**Qué significa "sin verificar".** El juez comprueba la coherencia, no la verdad: que una teoría no pueda demostrar que una máquina no para, o que una cita diga lo que se afirma, no se puede comprobar automáticamente hasta que existan enunciados oficiales en Lean. Por eso lo no verificado se muestra y se conserva, pero **nunca** cuenta para la cota oficial ni propaga cotas por herencia. La cota oficial solo la mueven registros verificados.
+
+El juez se ejecuta con `pull_request_target` y nunca ejecuta código del PR: solo lee sus JSON y CSV. `juez.json` controla si lo coherente pero no verificado se fusiona (`aceptar_sin_verificar: true`, el modo actual) o se queda esperando.
 
 ## Créditos
 

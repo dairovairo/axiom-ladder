@@ -6,18 +6,23 @@ Uso:
   python tools/escalera.py escalera             imprime la escalera y las cotas de N_T
   python tools/escalera.py tareas [--json]      lista tareas abiertas para agentes
   python tools/escalera.py maquina RUTA [--pasos N]
-                                                valida una máquina y la simula N pasos
+                                                valida una máquina, busca ciclos y la simula
   python tools/escalera.py web DIR              genera la web estática en DIR
 
 N_T = menor número de estados de una máquina de Turing (1 cinta, alfabeto {0,1},
 cinta inicial en blanco) que no se detiene y cuya no-detención T no puede demostrar.
 Si T es Σ₁-correcta, N_T es monótono: si A demuestra todo teorema Π₁ de B, N_B ≤ N_A.
+
+Confianza: un registro con "verificada": false entró de forma automática y no está
+verificado. Se muestra, se conserva y se puede mejorar, pero nunca cuenta para la cota
+oficial ni propaga cotas por herencia.
 """
 import json, os, re, sys, shutil
 from collections import defaultdict
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(RAIZ, "data")
+COLECCIONES = ("sistemas", "relaciones", "retos", "cotas", "evidencias")
 
 TIPOS = {
     # tipo: (escalón estricto, hereda cotas de N_T de A a B, mismo peldaño)
@@ -30,15 +35,25 @@ TIPOS = {
 }
 FORMULA = {"con": "{a} ⊢ Con({b})", "ext": "{a} ⊇ {b}", "cons": "{a} ≡Π₁ {b}",
            "equi": "{a} ≡ {b}", "rel": "Con({a}) → Con({b})", "ord": "|{a}| > |{b}|"}
-ESTADOS_REL = {"afirmada", "referencia", "formalizada", "revisada"}
+ESTADOS_REL = {"afirmada": 0, "referencia": 1, "formalizada": 2, "revisada": 3}
 ESTADOS_COTA = {"importada", "propuesta", "revisada"}
 CERTIFICADOS = {"lean", "rocq", "isabelle", "metamath", "papel", "otro"}
+TIPOS_EVIDENCIA = {"referencia": 1, "formal": 2, "refutacion": None, "solucion": None, "parcial": None}
 ID_RE = re.compile(r"^[a-z0-9][a-z0-9-]{0,63}$")
+MAQ_RE = re.compile(r"^maquinas/[a-z0-9][a-z0-9-]*\.csv$")
+PASOS_PARADA = 200_000
+PASOS_CICLO = 50_000
+
+
+def fiable(x):
+    return x.get("verificada") is not False
 
 
 def cargar(col):
     d = os.path.join(DATA, col)
     out, errores = {}, []
+    if not os.path.isdir(d):
+        return out, errores
     for f in sorted(os.listdir(d)):
         if not f.endswith(".json"):
             continue
@@ -60,7 +75,7 @@ def cargar(col):
 
 def cargar_todo():
     datos, errores = {}, []
-    for col in ("sistemas", "relaciones", "retos", "cotas"):
+    for col in COLECCIONES:
         datos[col], e = cargar(col)
         errores += e
     return datos, errores
@@ -69,8 +84,8 @@ def cargar_todo():
 # ---------------------------------------------------------------- máquinas
 def leer_maquina(ruta):
     """Formato CSV: estado,lee,escribe,mueve,siguiente  (mueve L/R; siguiente = estado o H).
-    Líneas vacías y comentarios con # se ignoran. Devuelve (tabla, errores)."""
-    tabla, errores = {}, []
+    El estado inicial es el de la primera línea de transición."""
+    tabla, errores, inicial = {}, [], None
     with open(ruta, encoding="utf-8") as fh:
         for n, linea in enumerate(fh, 1):
             linea = linea.split("#", 1)[0].strip()
@@ -81,9 +96,11 @@ def leer_maquina(ruta):
                 errores.append(f"línea {n}: hacen falta 5 campos")
                 continue
             q, lee, esc, mov, sig = p
-            if lee not in ("0", "1") or esc not in ("0", "1") or mov not in ("L", "R"):
+            if not q or lee not in ("0", "1") or esc not in ("0", "1") or mov not in ("L", "R"):
                 errores.append(f"línea {n}: lee/escribe deben ser 0 o 1 y mueve L o R")
                 continue
+            if inicial is None:
+                inicial = q
             if (q, lee) in tabla:
                 errores.append(f"línea {n}: transición repetida para ({q},{lee})")
             tabla[(q, lee)] = (esc, mov, sig)
@@ -97,20 +114,42 @@ def leer_maquina(ruta):
             errores.append(f"({q},{s}) salta a un estado inexistente: {sig}")
     if "H" in estados:
         errores.append("H está reservado para la parada")
-    return tabla, errores
-
-
-def num_estados(tabla):
-    return len({q for q, _ in tabla})
-
-
-def simular(tabla, pasos, inicial=None):
     if not tabla:
-        return "vacía", 0
-    q = inicial or sorted({k[0] for k in tabla}, key=lambda s: (len(s), s))[0]
+        errores.append("la máquina está vacía")
+    return {"tabla": tabla, "inicial": inicial}, errores
+
+
+def num_estados(m):
+    return len({q for q, _ in m["tabla"]})
+
+
+def forma_canonica(m):
+    """Renombra los estados en orden de aparición desde el inicial: dos máquinas iguales
+    salvo nombres de estados dan la misma cadena."""
+    t, orden, cola = m["tabla"], {}, [m["inicial"]]
+    while cola:
+        q = cola.pop(0)
+        if q in orden or q == "H":
+            continue
+        orden[q] = len(orden)
+        for s in ("0", "1"):
+            cola.append(t[(q, s)][2])
+    for q in sorted({q for q, _ in t}):
+        orden.setdefault(q, len(orden))
+    nombre = lambda q: "H" if q == "H" else str(orden[q])  # noqa: E731
+    filas = []
+    for q in sorted(orden, key=orden.get):
+        for s in ("0", "1"):
+            e, mv, sig = t[(q, s)]
+            filas.append(f"{e}{mv}{nombre(sig)}")
+    return "_".join(filas)
+
+
+def simular(m, pasos):
+    t, q = m["tabla"], m["inicial"]
     cinta, pos = defaultdict(lambda: "0"), 0
     for i in range(pasos):
-        esc, mov, sig = tabla[(q, cinta[pos])]
+        esc, mov, sig = t[(q, cinta[pos])]
         cinta[pos] = esc
         pos += 1 if mov == "R" else -1
         if sig == "H":
@@ -119,9 +158,87 @@ def simular(tabla, pasos, inicial=None):
     return "sigue", pasos
 
 
+def ciclo_demostrable(m, pasos=PASOS_CICLO):
+    """Busca una prueba elemental de que la máquina NO para.
+    - ciclo: se repite la configuración completa (estado, cabeza y cinta).
+    - ciclo trasladado: en dos récords de posición hacia el mismo lado, con el mismo estado,
+      la cinta coincide (desplazada) en toda la zona que la máquina visitó entre ambos.
+      Entonces la máquina repite ese tramo para siempre, cada vez más lejos.
+    Si existe, la no-detención se demuestra en aritmética débil, así que la máquina no
+    puede dar una cota de independencia para ninguna teoría que contenga IΣ₁."""
+    t, q = m["tabla"], m["inicial"]
+    cinta, pos, lo, hi = {}, 0, 0, 0
+    vistos = {}
+    recs = {"R": [], "L": []}  # [paso, pos, estado, copia de la cinta, extremo opuesto visitado desde entonces]
+    for paso in range(pasos):
+        if paso < 20_000:
+            clave = (q, pos, frozenset(k for k, v in cinta.items() if v == "1"))
+            if clave in vistos:
+                return f"ciclo: la configuración del paso {vistos[clave]} se repite en el paso {paso}"
+            vistos[clave] = paso
+        lado = "R" if pos > hi else "L" if pos < lo else None
+        hi, lo = max(hi, pos), min(lo, pos)
+        if lado:
+            for p0, x0, q0, c0, ext0 in recs[lado][-200:]:
+                if q0 != q:
+                    continue
+                dx = pos - x0
+                rango = range(ext0, x0 + 1) if lado == "R" else range(x0, ext0 + 1)
+                if all(cinta.get(k + dx, "0") == c0.get(k, "0") for k in rango):
+                    return f"ciclo trasladado: el tramo del paso {p0} se repite desplazado en el paso {paso}"
+            if len(cinta) <= 5000:
+                recs[lado].append([paso, pos, q, dict(cinta), pos])
+                if len(recs[lado]) > 200:
+                    recs[lado].pop(0)
+        # El extremo visitado desde cada récord es monótono a lo largo de la lista:
+        # basta actualizar desde el más reciente hasta el primero que ya lo cumple.
+        for r in reversed(recs["R"]):
+            if r[4] <= pos:
+                break
+            r[4] = pos
+        for r in reversed(recs["L"]):
+            if r[4] >= pos:
+                break
+            r[4] = pos
+        esc, mov, sig = t[(q, cinta.get(pos, "0"))]
+        cinta[pos] = esc
+        pos += 1 if mov == "R" else -1
+        if sig == "H":
+            return None
+        q = sig
+    return None
+
+
+def revisar_maquina(ruta):
+    m, e = leer_maquina(ruta)
+    if e:
+        return m, e
+    res, n = simular(m, PASOS_PARADA)
+    if res == "parada":
+        return m, [f"la máquina para en el paso {n}; una máquina que para no da cota"]
+    c = ciclo_demostrable(m)
+    if c:
+        return m, [f"su no-detención se demuestra de forma elemental ({c}); no puede ser independiente"]
+    return m, []
+
+
 # ---------------------------------------------------------------- escalera
+def estado_efectivo(r, evid):
+    """Estado de una relación contando las evidencias añadidas después."""
+    nivel, fuente = ESTADOS_REL.get(r.get("estado"), 0), "propio"
+    for e in evid:
+        v = TIPOS_EVIDENCIA.get(e.get("tipo"))
+        if v and v > nivel:
+            nivel, fuente = v, e["id"]
+    nombre = [k for k, v in ESTADOS_REL.items() if v == nivel][0]
+    return nombre, fuente
+
+
 def calcular(datos):
     sis, rels = datos["sistemas"], datos["relaciones"]
+    evid = defaultdict(list)
+    for e in datos.get("evidencias", {}).values():
+        evid[e.get("objetivo")].append(e)
     par = {s: s for s in sis}
 
     def find(x):
@@ -132,14 +249,15 @@ def calcular(datos):
 
     validas = [r for r in rels.values() if r.get("a") in sis and r.get("b") in sis
                and r.get("a") != r.get("b") and r.get("tipo") in TIPOS]
-    for r in validas:
+    refutadas = {r["id"] for r in validas if any(e.get("tipo") == "refutacion" for e in evid["relaciones/" + r["id"]])}
+    activas = [r for r in validas if r["id"] not in refutadas]
+    for r in activas:
         if TIPOS[r["tipo"]][2]:
             x, y = find(r["a"]), find(r["b"])
             if x != y:
                 par[x] = y
-    aristas = [(find(r["a"]), find(r["b"]), TIPOS[r["tipo"]][0], r) for r in validas
-               if not TIPOS[r["tipo"]][2]]
-    tocados = {find(r["a"]) for r in validas} | {find(r["b"]) for r in validas}
+    aristas = [(find(r["a"]), find(r["b"]), TIPOS[r["tipo"]][0], r) for r in activas if not TIPOS[r["tipo"]][2]]
+    tocados = {find(r["a"]) for r in activas} | {find(r["b"]) for r in activas}
     nivel = {g: 0 for g in tocados}
     ciclo, cambio, it = [], True, 0
     while cambio:
@@ -155,7 +273,6 @@ def calcular(datos):
             if nivel[hi] < nivel[lo] + w:
                 nivel[hi], cambio = nivel[lo] + w, True
 
-    # Grupos que solo tienen cota superior (nada conocido por debajo) y cuelgan de algo alto.
     con_bajo = {hi for hi, lo, w, r in aristas if hi != lo}
     flotantes = set()
     for g in tocados:
@@ -165,17 +282,21 @@ def calcular(datos):
         if ups and min(ups) > 1:
             flotantes.add(g)
 
-    # Cotas de N_T: certificadas (mínimo por sistema) y heredadas a lo largo de con/ext/cons.
-    directa = {}
+    # Cotas oficiales: solo registros fiables; herencia solo por relaciones fiables con fuente.
+    directa, candidatas = {}, defaultdict(list)
     for c in datos["cotas"].values():
         s, n = c.get("sistema"), c.get("estados")
-        if s in sis and isinstance(n, int) and (s not in directa or n < directa[s][0]):
+        if s not in sis or not isinstance(n, int):
+            continue
+        candidatas[s].append(c)
+        if fiable(c) and (s not in directa or n < directa[s][0]):
             directa[s] = (n, c["id"])
+    for s in candidatas:
+        candidatas[s].sort(key=lambda c: (c["estados"], c["id"]))
     cota = {s: (v[0], v[1], None) for s, v in directa.items()}
-    # Solo heredan las relaciones con fuente: una afirmación sin referencia no propaga cotas.
-    fiables = [r for r in validas if r.get("estado") in ("referencia", "formalizada", "revisada")]
-    hereda = [(r["a"], r["b"], r) for r in fiables if TIPOS[r["tipo"]][1]]
-    hereda += [(r["b"], r["a"], r) for r in fiables if r["tipo"] == "cons"]
+    seguras = [r for r in activas if fiable(r) and ESTADOS_REL.get(r.get("estado"), 0) >= 1]
+    hereda = [(r["a"], r["b"], r) for r in seguras if TIPOS[r["tipo"]][1]]
+    hereda += [(r["b"], r["a"], r) for r in seguras if r["tipo"] == "cons"]
     cambio = True
     while cambio:
         cambio = False
@@ -184,8 +305,8 @@ def calcular(datos):
                 cota[b] = (cota[a][0], cota[a][1], r["id"])
                 cambio = True
     return {"find": find, "nivel": nivel, "tocados": tocados, "ciclo": ciclo, "cota": cota,
-            "flotantes": flotantes,
-            "directa": directa, "validas": validas}
+            "flotantes": flotantes, "directa": directa, "validas": validas, "candidatas": candidatas,
+            "evid": evid, "refutadas": refutadas}
 
 
 # ---------------------------------------------------------------- validación
@@ -194,10 +315,15 @@ def es_https(u):
 
 
 def validar(datos, errores):
-    sis, rels, retos, cotas = (datos[k] for k in ("sistemas", "relaciones", "retos", "cotas"))
+    sis, rels, retos, cotas, evs = (datos[k] for k in COLECCIONES)
+    objetivos = {f"{col}/{k}" for col in ("sistemas", "relaciones", "retos", "cotas") for k in datos[col]}
+    for col in COLECCIONES:
+        for i, x in datos[col].items():
+            if not ID_RE.match(i):
+                errores.append(f"{col}/{i}: id solo con minúsculas, cifras y guiones (máx. 64)")
+            if "verificada" in x and not isinstance(x["verificada"], bool):
+                errores.append(f"{col}/{i}: 'verificada' debe ser true o false")
     for i, s in sis.items():
-        if not ID_RE.match(i):
-            errores.append(f"sistemas/{i}: id solo con minúsculas, cifras y guiones")
         for k in ("simbolo", "nombre", "axiomas"):
             if not isinstance(s.get(k), str) or not s[k].strip():
                 errores.append(f"sistemas/{i}: falta '{k}'")
@@ -227,41 +353,50 @@ def validar(datos, errores):
             errores.append(f"retos/{i}: estado debe ser abierto o resuelto")
         if not es_https(c.get("enlace")):
             errores.append(f"retos/{i}: enlace debe empezar por https://")
+    for i, e in evs.items():
+        if e.get("objetivo") not in objetivos:
+            errores.append(f"evidencias/{i}: objetivo {e.get('objetivo')!r} no existe (p. ej. 'relaciones/r-zf-z')")
+        if e.get("tipo") not in TIPOS_EVIDENCIA:
+            errores.append(f"evidencias/{i}: tipo debe ser uno de {sorted(TIPOS_EVIDENCIA)}")
+        if not isinstance(e.get("resumen"), str) or not e["resumen"].strip():
+            errores.append(f"evidencias/{i}: falta 'resumen'")
+        if not (e.get("cita") or e.get("enlace")):
+            errores.append(f"evidencias/{i}: hace falta 'cita' o 'enlace'")
+        if e.get("tipo") == "formal" and not e.get("enlace"):
+            errores.append(f"evidencias/{i}: una evidencia formal exige enlace a la prueba")
+        if not es_https(e.get("enlace")):
+            errores.append(f"evidencias/{i}: enlace debe empezar por https://")
     for i, c in cotas.items():
         if c.get("sistema") not in sis:
             errores.append(f"cotas/{i}: sistema {c.get('sistema')!r} no existe")
-        if not isinstance(c.get("estados"), int) or c["estados"] < 1:
+        n = c.get("estados")
+        if not isinstance(n, int) or isinstance(n, bool) or n < 1:
             errores.append(f"cotas/{i}: 'estados' debe ser un entero positivo")
         if c.get("estado") not in ESTADOS_COTA:
             errores.append(f"cotas/{i}: estado debe ser uno de {sorted(ESTADOS_COTA)}")
-        cert = c.get("certificado") or {}
-        if cert.get("tipo") not in CERTIFICADOS:
+        cert = c.get("certificado")
+        if not isinstance(cert, dict) or cert.get("tipo") not in CERTIFICADOS:
             errores.append(f"cotas/{i}: certificado.tipo debe ser uno de {sorted(CERTIFICADOS)}")
-        if not cert.get("enlace") or not es_https(cert.get("enlace")):
+        elif not cert.get("enlace") or not es_https(cert.get("enlace")):
             errores.append(f"cotas/{i}: certificado.enlace (https) es obligatorio")
         if not c.get("maquina") and not c.get("maquina_externa"):
             errores.append(f"cotas/{i}: hace falta 'maquina' (archivo en maquinas/) o 'maquina_externa'")
         if not es_https(c.get("maquina_externa")):
             errores.append(f"cotas/{i}: maquina_externa debe empezar por https://")
         if c.get("maquina"):
-            ruta = os.path.join(RAIZ, c["maquina"])
-            if not re.match(r"^maquinas/[a-z0-9][a-z0-9-]*\.csv$", c["maquina"]) or not os.path.isfile(ruta):
+            ruta = os.path.join(RAIZ, str(c["maquina"]))
+            if not isinstance(c["maquina"], str) or not MAQ_RE.match(c["maquina"]) or not os.path.isfile(ruta):
                 errores.append(f"cotas/{i}: no existe {c['maquina']} dentro de maquinas/")
             else:
-                tabla, e = leer_maquina(ruta)
+                m, e = revisar_maquina(ruta)
                 errores += [f"{c['maquina']}: {x}" for x in e]
-                if not e and num_estados(tabla) != c.get("estados"):
-                    errores.append(f"cotas/{i}: la máquina tiene {num_estados(tabla)} estados, no {c.get('estados')}")
-                if not e:
-                    res, _ = simular(tabla, 100000)
-                    if res == "parada":
-                        errores.append(f"cotas/{i}: la máquina se detiene; una máquina que para no da cota")
+                if not e and num_estados(m) != n:
+                    errores.append(f"cotas/{i}: la máquina tiene {num_estados(m)} estados, no {n}")
     for f in sorted(os.listdir(os.path.join(RAIZ, "maquinas"))):
         if f.endswith(".csv"):
             _, e = leer_maquina(os.path.join(RAIZ, "maquinas", f))
             errores += [f"maquinas/{f}: {x}" for x in e]
-    calc = calcular(datos)
-    errores += calc["ciclo"]
+    errores += calcular(datos)["ciclo"]
     return errores
 
 
@@ -287,34 +422,45 @@ def tareas(datos, calc):
     t = []
     sis = datos["sistemas"]
     for s in sorted(sis):
-        c = calc["cota"].get(s)
+        c, cand = calc["cota"].get(s), calc["candidatas"].get(s, [])
         sim = sis[s]["simbolo"]
-        if s in calc["directa"]:
-            t.append({"id": f"cota-{s}", "tipo": "bajar-cota", "sistema": s,
-                      "titulo": f"Bajar la cota de N_T para {sim} (ahora ≤ {c[0]})",
-                      "detalle": "Construye una máquina con menos estados cuya no-detención no demuestre el sistema, con certificado formal."})
-        elif c:
-            t.append({"id": f"cota-{s}", "tipo": "primera-cota", "sistema": s,
-                      "titulo": f"Primera cota propia de N_T para {sim} (heredada ≤ {c[0]})",
-                      "detalle": "La cota actual se hereda de un sistema más fuerte. Una máquina específica para este sistema debería dar bastante menos."})
+        alt = (f" Hay {len(cand)} máquina(s) registrada(s) para este sistema: puedes partir de ellas o empezar de cero."
+               if cand else " Todavía no hay ninguna máquina: empiezas de cero.")
+        if c:
+            tipo = "bajar-cota" if s in calc["directa"] else "primera-cota"
+            tit = (f"Bajar la cota de N_T para {sim} (oficial ≤ {c[0]})" if not c[2] else
+                   f"Primera máquina propia para {sim} (oficial ≤ {c[0]}, heredada)")
         else:
-            t.append({"id": f"cota-{s}", "tipo": "primera-cota", "sistema": s,
-                      "titulo": f"Primera cota de N_T para {sim}",
-                      "detalle": "No hay ninguna cota. Vale también importar una cota publicada, con su certificado."})
+            tipo, tit = "primera-cota", f"Primera cota de N_T para {sim}"
+        t.append({"id": f"cota-{s}", "tipo": tipo, "sistema": s, "titulo": tit,
+                  "detalle": "Construye una máquina cuya no-detención el sistema no pueda demostrar, con certificado "
+                             "formal, o importa una cota publicada." + alt})
+        for x in cand:
+            if not fiable(x):
+                t.append({"id": f"verificar-{x['id']}", "tipo": "verificar", "sistema": s,
+                          "titulo": f"Verificar la cota {x['estados']} de {sim} (entró sin verificar)",
+                          "detalle": "Revisa el certificado enlazado. Si es correcto, añade una evidencia formal; "
+                                     "si no, una refutación con el fallo concreto."})
     for r in sorted(datos["relaciones"].values(), key=lambda r: r["id"]):
+        if r["id"] in calc["refutadas"]:
+            continue
         f = FORMULA.get(r.get("tipo"), "?").format(a=sis.get(r.get("a"), {}).get("simbolo", r.get("a")),
                                                     b=sis.get(r.get("b"), {}).get("simbolo", r.get("b")))
-        if r.get("estado") == "afirmada":
+        est, _ = estado_efectivo(r, calc["evid"]["relaciones/" + r["id"]])
+        if est == "afirmada":
             t.append({"id": f"ref-{r['id']}", "tipo": "referencia", "titulo": f"Encontrar referencia exacta: {f}",
-                      "detalle": "Cita el teorema concreto (libro, artículo, número de resultado) o refuta la relación."})
-        elif r.get("estado") == "referencia":
+                      "detalle": "Añade una evidencia con el teorema concreto (libro, artículo, número de resultado), "
+                                 "o una refutación con su fuente."})
+        elif est == "referencia":
             t.append({"id": f"formal-{r['id']}", "tipo": "formalizar", "titulo": f"Formalizar: {f}",
-                      "detalle": "Formaliza la relación en Lean (u otro asistente) y enlaza la prueba."})
+                      "detalle": "Formaliza la relación en Lean (u otro asistente) y añade una evidencia formal con el enlace."})
+        if not fiable(r):
+            t.append({"id": f"verificar-{r['id']}", "tipo": "verificar", "titulo": f"Comprobar una relación sin verificar: {f}",
+                      "detalle": "Entró de forma automática. Confírmala con una evidencia o refútala con su fuente."})
     for c in sorted(datos["retos"].values(), key=lambda c: c["id"]):
         if c.get("estado") == "abierto":
             t.append({"id": f"reto-{c['id']}", "tipo": "reto", "titulo": c["titulo"], "detalle": c["enunciado"]})
-    nuevos = [s for s in sis if not any(r.get("a") == s or r.get("b") == s for r in datos["relaciones"].values())]
-    for s in sorted(nuevos):
+    for s in sorted(s for s in sis if not any(r.get("a") == s or r.get("b") == s for r in datos["relaciones"].values())):
         t.append({"id": f"situar-{s}", "tipo": "situar", "titulo": f"Situar {sis[s]['simbolo']} en la escalera",
                   "detalle": "Añade al menos una relación con referencia que lo conecte con otro sistema."})
     return t
@@ -326,8 +472,12 @@ def cmd_escalera(datos):
     sis = datos["sistemas"]
 
     def et(s):
-        c = calc["cota"].get(s)
-        return sis[s]["simbolo"] + (f" [N≤{c[0]}{'*' if c[2] else ''}]" if c else "")
+        c, cand = calc["cota"].get(s), calc["candidatas"].get(s, [])
+        txt = sis[s]["simbolo"] + (f" [N≤{c[0]}{'*' if c[2] else ''}]" if c else "")
+        sinv = [x["estados"] for x in cand if not fiable(x)]
+        if sinv and (not c or min(sinv) < c[0]):
+            txt += f" (sin verificar ≤{min(sinv)})"
+        return txt
     for k, grupos in filas:
         print(f"{k:>3} │ " + "   ".join(" ≡ ".join(et(s) for s in g) for g in grupos))
     if flot:
@@ -343,14 +493,20 @@ def construir_web(datos, destino):
     calc = calcular(datos)
     filas, sueltos, flot = peldaños(datos, calc)
     sis = datos["sistemas"]
+    rels = []
+    for r in sorted(datos["relaciones"].values(), key=lambda r: r["id"]):
+        est, _ = estado_efectivo(r, calc["evid"]["relaciones/" + r["id"]])
+        rels.append({**r, "estado_efectivo": est, "refutada": r["id"] in calc["refutadas"],
+                     "formula": FORMULA.get(r.get("tipo"), "?").format(a=sis[r["a"]]["simbolo"], b=sis[r["b"]]["simbolo"])})
     out = {
         "sistemas": [{**s, "cota": ({"estados": calc["cota"][i][0], "fuente": calc["cota"][i][1],
                                      "heredada_por": calc["cota"][i][2]} if i in calc["cota"] else None),
+                      "candidatas": [c["id"] for c in calc["candidatas"].get(i, [])],
                       "nivel": calc["nivel"].get(calc["find"](i))} for i, s in sorted(sis.items())],
-        "relaciones": [{**r, "formula": FORMULA.get(r.get("tipo"), "?").format(
-            a=sis[r["a"]]["simbolo"], b=sis[r["b"]]["simbolo"])} for r in sorted(datos["relaciones"].values(), key=lambda r: r["id"])],
+        "relaciones": rels,
         "retos": sorted(datos["retos"].values(), key=lambda c: (c["estado"] != "abierto", c["id"])),
         "cotas": sorted(datos["cotas"].values(), key=lambda c: (c["sistema"], c["estados"])),
+        "evidencias": sorted(datos["evidencias"].values(), key=lambda e: e["id"]),
         "peldanos": [{"nivel": k, "grupos": g} for k, g in filas],
         "sueltos": sueltos,
         "flotantes": flot,
@@ -374,21 +530,24 @@ def main(argv):
             print("uso: escalera.py maquina RUTA [--pasos N]")
             return 2
         pasos = int(argv[argv.index("--pasos") + 1]) if "--pasos" in argv else 10000
-        tabla, e = leer_maquina(argv[2])
+        m, e = leer_maquina(argv[2])
         for x in e:
             print("ERROR:", x)
         if e:
             return 1
-        res, n = simular(tabla, pasos)
-        print(f"{num_estados(tabla)} estados; tras {n} pasos: {res}")
+        c = ciclo_demostrable(m)
+        if c:
+            print("AVISO: su no-detención se demuestra de forma elemental:", c)
+        res, n = simular(m, pasos)
+        print(f"{num_estados(m)} estados; tras {n} pasos: {res}")
         return 0
     datos, errores = cargar_todo()
     if cmd == "validar":
         errores = validar(datos, errores)
         for x in errores:
             print("ERROR:", x)
-        print(f"{len(datos['sistemas'])} sistemas, {len(datos['relaciones'])} relaciones, "
-              f"{len(datos['cotas'])} cotas, {len(datos['retos'])} retos: "
+        print(f"{len(datos['sistemas'])} sistemas, {len(datos['relaciones'])} relaciones, {len(datos['cotas'])} cotas, "
+              f"{len(datos['evidencias'])} evidencias, {len(datos['retos'])} retos: "
               + ("OK" if not errores else f"{len(errores)} errores"))
         return 1 if errores else 0
     if errores:

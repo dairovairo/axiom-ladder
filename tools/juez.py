@@ -15,8 +15,7 @@ cambios.txt es la salida de `git diff --name-status main...pr`.
 """
 import argparse, importlib.util, json, os, shutil, sys, tempfile
 
-PERMITIDAS = ("data/sistemas/", "data/relaciones/", "data/retos/", "data/cotas/", "maquinas/")
-ORDEN_REL = {"afirmada": 0, "referencia": 1, "formalizada": 2, "revisada": 3}
+PERMITIDAS = ("data/sistemas/", "data/relaciones/", "data/retos/", "data/cotas/", "data/evidencias/", "maquinas/")
 
 
 def cargar_modulo(base):
@@ -37,7 +36,7 @@ def superponer(base, pr, rutas):
     res = tempfile.mkdtemp(prefix="juez-")
     for sub in ("data", "maquinas"):
         shutil.copytree(os.path.join(base, sub), os.path.join(res, sub))
-    shutil.copytree(os.path.join(base, "site"), os.path.join(res, "site"))
+    os.makedirs(os.path.join(res, "data", "evidencias"), exist_ok=True)
     for _, ruta in rutas:
         origen = os.path.join(pr, ruta)
         if os.path.islink(origen) or not os.path.isfile(origen):
@@ -48,6 +47,14 @@ def superponer(base, pr, rutas):
     return res
 
 
+MAX_ARCHIVOS = 30
+MINIMO_ESTADOS = 5
+
+
+def norm(t):
+    return "".join(ch for ch in str(t).lower() if ch.isalnum())
+
+
 def juzgar(base, pr, cambios, config):
     esc = cargar_modulo(base)
     cerrar, esperar, ok = [], [], []
@@ -55,16 +62,22 @@ def juzgar(base, pr, cambios, config):
     lineas = [l.split("\t") for l in cambios.splitlines() if l.strip()]
     if not lineas:
         return "cerrar", ["El PR no cambia nada."], [], []
+    if len(lineas) > MAX_ARCHIVOS:
+        return "cerrar", [f"El PR toca {len(lineas)} archivos; el máximo es {MAX_ARCHIVOS}. Divide el trabajo."], [], []
     rutas = []
     for p in lineas:
         st, ruta = p[0], p[-1]
         if st.startswith("D"):
-            cerrar.append(f"`{ruta}`: no se pueden borrar archivos.")
+            cerrar.append(f"`{ruta}`: no se borra nada; el registro solo crece.")
         elif st.startswith("R"):
             cerrar.append(f"`{p[1]}` → `{ruta}`: no se pueden renombrar archivos.")
         elif not ruta.startswith(PERMITIDAS):
             cerrar.append(f"`{ruta}`: esta ruta solo la cambian los mantenedores.")
-        elif ".." in ruta.split("/") or not ruta.endswith((".json", ".csv")) or ruta.count("/") != (2 if ruta.startswith("data/") else 1):
+        elif st.startswith("M"):
+            cerrar.append(f"`{ruta}`: lo publicado no se edita. Para añadir una fuente, una prueba o una "
+                          "refutación, crea un archivo nuevo en `data/evidencias/`.")
+        elif ".." in ruta.split("/") or not ruta.endswith((".json", ".csv")) \
+                or ruta.count("/") != (2 if ruta.startswith("data/") else 1):
             cerrar.append(f"`{ruta}`: nombre o ubicación de archivo no válidos.")
         else:
             rutas.append((st[0], ruta))
@@ -76,103 +89,115 @@ def juzgar(base, pr, cambios, config):
     errores = esc.validar(dp, ep)
     if errores:
         return "cerrar", ["No pasa `python tools/escalera.py validar`:"] + [f"- {e}" for e in errores[:20]], esperar, ok
-    calc_b, calc_p = esc.calcular(db), esc.calcular(dp)
-    if calc_p["ciclo"]:
-        return "cerrar", ["La escalera quedaría con un ciclo imposible."], esperar, ok
+    calc_b = esc.calcular(db)
+    nuevas_maquinas = {ruta for _, ruta in rutas if ruta.startswith("maquinas/")}
 
-    for st, ruta in rutas:
+    for _, ruta in rutas:
         if ruta.startswith("maquinas/"):
-            usada = any(c.get("maquina") == ruta for c in dp["cotas"].values())
-            if st != "A":
-                cerrar.append(f"`{ruta}`: las máquinas ya publicadas no se modifican; sube una nueva.")
-            elif not usada:
+            if not any(c.get("maquina") == ruta for c in dp["cotas"].values()):
                 cerrar.append(f"`{ruta}`: ninguna cota usa esta máquina.")
             continue
         col, fid = ruta.split("/")[1], os.path.basename(ruta)[:-5]
-        nuevo, viejo = dp[col].get(fid), db[col].get(fid)
+        x = dp[col][fid]
+        if x.get("verificada") is not False:
+            cerrar.append(f"`{ruta}`: todo lo que entra automáticamente debe llevar `\"verificada\": false`.")
+            continue
 
         if col == "cotas":
-            if viejo is not None:
-                cerrar.append(f"`{ruta}`: las cotas publicadas son inmutables; añade una nueva.")
+            s = x["sistema"]
+            if not x.get("maquina") or x["maquina"] not in nuevas_maquinas:
+                cerrar.append(f"`{ruta}`: la máquina tiene que venir en el mismo PR, en `maquinas/`, para poder comprobarla.")
                 continue
-            s = nuevo["sistema"]
-            antes = calc_b["cota"].get(s)
-            if antes and nuevo["estados"] >= antes[0]:
-                cerrar.append(f"`{ruta}`: {nuevo['estados']} estados no mejora la cota actual de {s} (≤ {antes[0]}).")
+            if x.get("estado") != "propuesta":
+                cerrar.append(f"`{ruta}`: una cota nueva entra con estado 'propuesta'.")
                 continue
-            if not nuevo.get("maquina"):
-                esperar.append(f"`{ruta}`: la máquina no está en el repositorio, así que no se puede comprobar aquí.")
+            m, _ = esc.leer_maquina(os.path.join(pr, x["maquina"]))
+            canon = esc.forma_canonica(m)
+            dup = None
+            for c in db["cotas"].values():
+                if c.get("sistema") == s and c.get("maquina") and os.path.isfile(os.path.join(base, c["maquina"])):
+                    m2, e2 = esc.leer_maquina(os.path.join(base, c["maquina"]))
+                    if not e2 and esc.forma_canonica(m2) == canon:
+                        dup = c["id"]
+            if dup:
+                cerrar.append(f"`{ruta}`: es la misma máquina que `{dup}` (salvo nombres de estados).")
                 continue
-            ok.append(f"`{ruta}`: mejora N_T de {s} a ≤ {nuevo['estados']}" + (f" (antes ≤ {antes[0]})" if antes else "")
-                      + "; la máquina está completa, tiene ese número de estados y no para en 100 000 pasos.")
-            esperar.append(f"`{ruta}`: falta verificar automáticamente que el sistema no puede demostrar que la máquina no para "
-                           "(hace falta un enunciado oficial en Lean para este sistema).")
+            if x["estados"] <= MINIMO_ESTADOS:
+                cerrar.append(f"`{ruta}`: el comportamiento de todas las máquinas de hasta {MINIMO_ESTADOS} estados está "
+                              "resuelto (BB(5), 2024), así que ninguna puede ser independiente.")
+                continue
+            todas = [c["estados"] for c in calc_b["candidatas"].get(s, [])]
+            oficial = calc_b["cota"].get(s)
+            if oficial:
+                todas.append(oficial[0])
+            mejor = min(todas) if todas else None
+            # El límite de alternativas se mide contra la cota oficial (verificada), para que una
+            # candidata falsa muy pequeña no bloquee las alternativas legítimas.
+            if oficial and x["estados"] > 2 * oficial[0]:
+                cerrar.append(f"`{ruta}`: {x['estados']} estados es más del doble de la cota oficial de {s} "
+                              f"({oficial[0]}); como alternativa no aporta.")
+                continue
+            if mejor is None or x["estados"] < mejor:
+                ok.append(f"`{ruta}`: nueva mejor máquina para {s}: {x['estados']} estados"
+                          + (f" (antes {mejor})" if mejor else "") + ".")
+            else:
+                ok.append(f"`{ruta}`: se registra como alternativa para {s} ({x['estados']} estados; la mejor tiene {mejor}).")
+            ok.append(f"`{x['maquina']}`: completa, {x['estados']} estados, no para en {esc.PASOS_PARADA:,} pasos "
+                      "y no tiene un ciclo que demuestre su no-detención.")
+            esperar.append(f"`{ruta}`: que {s} no pueda demostrar que la máquina no para depende del certificado enlazado, "
+                           "que no se comprueba aquí.")
 
         elif col == "relaciones":
-            if viejo is None:
-                dup = [r for r in db["relaciones"].values()
-                       if (r["a"], r["b"], r["tipo"]) == (nuevo["a"], nuevo["b"], nuevo["tipo"])]
-                if dup:
-                    cerrar.append(f"`{ruta}`: ya existe la misma relación ({dup[0]['id']}).")
-                    continue
-                if nuevo["estado"] == "revisada":
-                    cerrar.append(f"`{ruta}`: el estado 'revisada' solo lo ponen los mantenedores.")
-                    continue
-                esperar.append(f"`{ruta}`: relación nueva; su verdad no se puede comprobar automáticamente todavía.")
-            else:
-                inmut = [k for k in ("a", "b", "tipo") if nuevo.get(k) != viejo.get(k)]
-                if inmut:
-                    cerrar.append(f"`{ruta}`: no se puede cambiar {', '.join(inmut)} de una relación existente.")
-                    continue
-                if ORDEN_REL.get(nuevo["estado"], 0) < ORDEN_REL.get(viejo["estado"], 0):
-                    cerrar.append(f"`{ruta}`: baja el estado de {viejo['estado']} a {nuevo['estado']}. "
-                                  "Si crees que la relación es falsa, abre un issue con la fuente.")
-                    continue
-                if nuevo["estado"] == "revisada" and viejo["estado"] != "revisada":
-                    cerrar.append(f"`{ruta}`: el estado 'revisada' solo lo ponen los mantenedores.")
-                    continue
-                perdidas = [x for x in viejo.get("referencias", []) if x not in nuevo.get("referencias", [])]
-                if perdidas:
-                    cerrar.append(f"`{ruta}`: elimina referencias existentes.")
-                    continue
-                if nuevo == viejo:
-                    continue
-                if ORDEN_REL[nuevo["estado"]] == ORDEN_REL[viejo["estado"]] and nuevo.get("referencias") == viejo.get("referencias") \
-                        and nuevo.get("enlace") == viejo.get("enlace"):
-                    cerrar.append(f"`{ruta}`: el cambio no añade estado, referencias ni enlace.")
-                    continue
-                esperar.append(f"`{ruta}`: {viejo['estado']} → {nuevo['estado']}; la referencia o la prueba enlazada "
-                               "no se pueden comprobar automáticamente todavía.")
+            dup = [r for r in db["relaciones"].values() if (r["a"], r["b"], r["tipo"]) == (x["a"], x["b"], x["tipo"])]
+            if dup:
+                cerrar.append(f"`{ruta}`: ya existe la misma relación ({dup[0]['id']}). Añade una evidencia sobre ella.")
+                continue
+            if x["estado"] == "revisada":
+                cerrar.append(f"`{ruta}`: el estado 'revisada' no puede entrar automáticamente.")
+                continue
+            ok.append(f"`{ruta}`: relación nueva, sin duplicados y sin crear ciclos imposibles.")
+            esperar.append(f"`{ruta}`: su verdad no se comprueba aquí; no propagará cotas hasta estar verificada.")
 
         elif col == "sistemas":
-            if viejo is not None:
-                esperar.append(f"`{ruta}`: cambio en un sistema existente.")
+            if any(norm(v["simbolo"]) == norm(x["simbolo"]) for v in db["sistemas"].values()):
+                cerrar.append(f"`{ruta}`: ya hay un sistema con el símbolo {x['simbolo']}.")
                 continue
-            conectado = any(r["a"] == fid or r["b"] == fid for r in dp["relaciones"].values())
-            if not conectado:
+            if not any(r["a"] == fid or r["b"] == fid for r in dp["relaciones"].values()):
                 cerrar.append(f"`{ruta}`: un sistema nuevo necesita al menos una relación que lo sitúe.")
                 continue
-            esperar.append(f"`{ruta}`: sistema nuevo; que los axiomas estén bien descritos no se comprueba automáticamente.")
+            ok.append(f"`{ruta}`: sistema nuevo conectado a la escalera.")
+            esperar.append(f"`{ruta}`: que los axiomas estén bien descritos no se comprueba aquí.")
+
+        elif col == "evidencias":
+            dup = [e for e in db["evidencias"].values() if e.get("objetivo") == x.get("objetivo")
+                   and e.get("tipo") == x.get("tipo") and ((x.get("enlace") and e.get("enlace") == x.get("enlace"))
+                                                           or (x.get("cita") and norm(e.get("cita", "")) == norm(x["cita"])))]
+            if dup:
+                cerrar.append(f"`{ruta}`: ya existe esa evidencia ({dup[0]['id']}).")
+                continue
+            ok.append(f"`{ruta}`: evidencia de tipo {x['tipo']} sobre {x['objetivo']}.")
+            esperar.append(f"`{ruta}`: que la fuente diga lo que se afirma no se comprueba aquí.")
 
         elif col == "retos":
-            if viejo and viejo.get("estado") == "abierto" and nuevo.get("estado") == "resuelto":
-                esperar.append(f"`{ruta}`: marcar un reto como resuelto exige comprobar la prueba.")
-            else:
-                esperar.append(f"`{ruta}`: cambio en retos.")
+            if x.get("estado") != "abierto":
+                cerrar.append(f"`{ruta}`: un reto nuevo entra abierto; las soluciones van en `data/evidencias/`.")
+                continue
+            if any(norm(v["titulo"]) == norm(x["titulo"]) for v in db["retos"].values()):
+                cerrar.append(f"`{ruta}`: ya existe un reto con ese título.")
+                continue
+            ok.append(f"`{ruta}`: reto nuevo.")
 
     if cerrar:
         return "cerrar", cerrar, esperar, ok
-    if not esperar and ok:
-        return "fusionar", cerrar, esperar, ok
-    if esperar and config.get("aceptar_sin_verificar"):
-        return "fusionar", cerrar, esperar, ok
-    if not esperar and not ok:
-        return "cerrar", ["El PR no cambia ningún dato."], esperar, ok
-    return "esperar", cerrar, esperar, ok
+    if not ok:
+        return "cerrar", ["El PR no añade nada."], esperar, ok
+    if esperar and not config.get("aceptar_sin_verificar"):
+        return "esperar", cerrar, esperar, ok
+    return "fusionar", cerrar, esperar, ok
 
 
 def mensaje(decision, cerrar, esperar, ok):
-    titulo = {"fusionar": "✅ Aceptado automáticamente",
+    titulo = {"fusionar": "✅ Aceptado y registrado",
               "esperar": "⏸️ Coherente, pero sin verificación automática",
               "cerrar": "❌ Rechazado"}[decision]
     out = [f"### Juez automático: {titulo}", ""]
@@ -181,7 +206,7 @@ def mensaje(decision, cerrar, esperar, ok):
     if cerrar:
         out += ["**Motivos del rechazo:**"] + [x if x.startswith("- ") else f"- {x}" for x in cerrar] + [""]
     if esperar:
-        out += ["**No verificable automáticamente:**"] + [f"- {x}" for x in esperar] + [""]
+        out += ["**Queda marcado como sin verificar porque:**"] + [f"- {x}" for x in esperar] + [""]
     if decision == "esperar":
         out.append("El PR queda abierto con la etiqueta `sin-verificar`. Se fusionará cuando exista una forma "
                    "automática de comprobarlo (ver AGENTS.md).")
